@@ -1,0 +1,57 @@
+package com.example.musicpi
+
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class RoomsTest {
+    private val livingRoom = fakeZones.first()
+    private val rooms = Rooms(zones = fakeZones, inputs = fakeInputs, revision = 5, epoch = "a")
+
+    @Test
+    fun readsTheServersAnswerAndIgnoresUnknownFields() {
+        val answer = """
+            {"api_version":1,"backend_status":{"connected":false,"message":"No answer"},"config_required":false,
+             "epoch":"ddbf","inputs":[{"display_name":"Radio 88.6","id":1,"name":"Radio","playback_status":"ok"}],
+             "message":"","revision":7,"shortcuts":[],"system_power":true,
+             "zones":[{"controller":1,"name":"Kitchen","power":true,"source":1,"volume":34,"zone":2}]}
+        """
+        assertEquals(
+            Rooms(
+                zones = listOf(Zone(controller = 1, zone = 2, name = "Kitchen", power = true, source = 1, volume = 34)),
+                inputs = listOf(Input(id = 1, displayName = "Radio 88.6")),
+                controllerStatus = ControllerStatus(connected = false, message = "No answer"),
+                revision = 7,
+                epoch = "ddbf",
+            ),
+            Json { ignoreUnknownKeys = true }.decodeFromString<Rooms>(answer),
+        )
+    }
+
+    @Test
+    fun pendingChangesStayVisibleUntilConfirmed() {
+        val change = PendingChange(livingRoom) { it.copy(volume = 60) }
+        val state = RoomsUiState(rooms = rooms, pending = listOf(change))
+        assertEquals(listOf(60, 34, 12), state.zones.map { it.volume })
+        assertEquals(listOf(60, 34, 12), state.received(rooms.copy(revision = 6)).zones.map { it.volume })
+        assertEquals(listOf(20, 34, 12), state.copy(pending = state.pending - change).zones.map { it.volume })
+    }
+
+    @Test
+    fun ignoresOlderAnswersExceptAfterAServerRestart() {
+        val state = RoomsUiState(rooms = rooms, serverReachable = false)
+        assertEquals(5, state.received(rooms.copy(revision = 4)).rooms?.revision)
+        assertEquals(6, state.received(rooms.copy(revision = 6)).rooms?.revision)
+        assertEquals(1, state.received(rooms.copy(revision = 1, epoch = "b")).rooms?.revision)
+        assertEquals(true, state.received(rooms).serverReachable)
+    }
+
+    @Test
+    fun showsTheMostImportantProblem() {
+        val state = RoomsUiState(rooms = rooms, commandError = "Could not change Kitchen.")
+        assertNull(problemText(state.copy(commandError = null)))
+        assertEquals("Could not change Kitchen.", problemText(state))
+        assertEquals("The Pi cannot be reached. Trying again…", problemText(state.copy(serverReachable = false)))
+    }
+}

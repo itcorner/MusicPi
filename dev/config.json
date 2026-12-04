@@ -1,0 +1,14 @@
+{
+  "backend": {"host": "127.0.0.1", "port": 6666, "poll_interval_seconds": 2},
+  "controllers": [{"id": 1, "zone_count": 6}],
+  "zones": [
+    {"id": "living-room", "name": "Living Room", "controller": 1, "zone": 1},
+    {"id": "kitchen", "name": "Kitchen", "controller": 1, "zone": 2},
+    {"id": "bathroom", "name": "Bathroom", "controller": 1, "zone": 3}
+  ],
+  "inputs": [
+    {"id": 1, "name": "Radio"},
+    {"id": 2, "name": "Jazz"},
+    {"id": 3, "name": "TV"}
+  ]
+}

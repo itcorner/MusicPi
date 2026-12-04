@@ -1,0 +1,9 @@
+{
+  "controllers": {
+    "1": {
+      "1": {"power": true, "source": 1, "volume": 40, "turn_on_volume": 20},
+      "2": {"power": false, "source": 1, "volume": 34, "turn_on_volume": 24},
+      "3": {"power": true, "source": 2, "volume": 12, "turn_on_volume": 12}
+    }
+  }
+}
