@@ -14,6 +14,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
@@ -70,4 +71,19 @@ class RoomsApi(private val serverUrl: String) {
     }.conflate()
 
     fun close() = client.close()
+}
+
+/** Whether the web API answers at this address. */
+suspend fun serverAnswers(serverUrl: String): Boolean {
+    val api = RoomsApi(serverUrl)
+    return try {
+        api.rooms()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    } finally {
+        api.close()
+    }
 }

@@ -1,6 +1,7 @@
 package com.example.musicpi
 
 import android.Manifest
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -24,8 +25,9 @@ class MainActivity : ComponentActivity() {
             requestLocalNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
 
+        val isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         setContent {
-            App()
+            App(settings = (application as MusicPiApplication).settings, offerTestServer = isDebugBuild)
         }
     }
 }

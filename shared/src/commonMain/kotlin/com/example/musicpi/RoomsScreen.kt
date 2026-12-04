@@ -6,22 +6,48 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoomsScreen(
+    state: RoomsUiState,
+    onPowerChange: (Zone, Boolean) -> Unit,
+    onSourceChange: (Zone, Int) -> Unit,
+    onVolumeChange: (Zone, Int) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Rooms") },
+                actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+            )
+        },
+    ) { barPadding ->
+        RoomList(state, onPowerChange, onSourceChange, onVolumeChange, Modifier.padding(barPadding))
+    }
+}
+
+@Composable
+private fun RoomList(
     state: RoomsUiState,
     onPowerChange: (Zone, Boolean) -> Unit,
     onSourceChange: (Zone, Int) -> Unit,
@@ -36,7 +62,7 @@ fun RoomsScreen(
         return
     }
     LazyColumn(
-        modifier = modifier.safeDrawingPadding(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -82,6 +108,7 @@ private fun RoomsScreenPreview() {
             onPowerChange = { _, _ -> },
             onSourceChange = { _, _ -> },
             onVolumeChange = { _, _ -> },
+            onOpenSettings = {},
         )
     }
 }
