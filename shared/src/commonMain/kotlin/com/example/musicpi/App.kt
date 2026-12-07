@@ -20,55 +20,58 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** The saved address once it has been read; [url] is null when none was saved yet. */
-private class SavedServer(val url: String?)
+/** The saved Pi once it has been read; [server] is null when none was saved yet. */
+private class Saved(val server: Server?)
 
 /** Chooses between the two screens: the rooms, and the settings to connect to the Pi. */
 @Composable
-fun App(settings: AppSettings, offerTestServer: Boolean) {
+fun App(settings: AppSettings, discovery: Flow<List<FoundServer>>, offerTestServer: Boolean) {
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            val savedServer by remember(settings) { settings.serverUrl.map { SavedServer(it) } }
+            val saved by remember(settings) { settings.server.map { Saved(it) } }
                 .collectAsStateWithLifecycle(null)
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
             // Reading the file takes a moment; showing nothing avoids a flash of the wrong screen.
-            val server = savedServer ?: return@Surface
-            val url = server.url
-            if (url == null || settingsOpen) {
+            val server = (saved ?: return@Surface).server
+            if (server == null || settingsOpen) {
                 val close = { settingsOpen = false }
                 NavigationBackHandler(
                     state = rememberNavigationEventState(NavigationEventInfo.None),
-                    isBackEnabled = url != null,
+                    isBackEnabled = server != null,
                     onBackCompleted = close,
                 )
+                // Searches only while this screen is in front, and again after the user allowed access to the network.
+                val found by discovery.collectAsStateWithLifecycle(emptyList(), minActiveState = Lifecycle.State.RESUMED)
                 SettingsScreen(
-                    currentUrl = url,
+                    current = server,
+                    found = found,
                     offerTestServer = offerTestServer,
-                    checkServer = ::serverAnswers,
-                    onSave = { newUrl ->
+                    connect = { url -> connect(url, saved = server) },
+                    onSave = { newServer ->
                         scope.launch {
-                            settings.setServerUrl(newUrl)
+                            settings.setServer(newServer)
                             settingsOpen = false
                         }
                     },
-                    onBack = if (url == null) null else close,
+                    onBack = if (server == null) null else close,
                 )
             } else {
-                ConnectedRooms(url, onOpenSettings = { settingsOpen = true })
+                ConnectedRooms(server, onOpenSettings = { settingsOpen = true })
             }
         }
     }
 }
 
 @Composable
-private fun ConnectedRooms(serverUrl: String, onOpenSettings: () -> Unit) {
-    // The key gives every address its own view model, so rooms of another Pi never show up.
-    val viewModel = viewModel(key = serverUrl) { RoomsViewModel(RoomsApi(serverUrl)) }
+private fun ConnectedRooms(server: Server, onOpenSettings: () -> Unit) {
+    // The key gives every Pi its own view model, so rooms of another one never show up.
+    val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Connected while the rooms are visible, disconnected in the settings and in the background.

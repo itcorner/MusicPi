@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
 
 class MainActivity : ComponentActivity() {
     // Nothing to do with the answer: the app keeps trying to connect and succeeds once it is allowed to.
@@ -27,7 +28,11 @@ class MainActivity : ComponentActivity() {
 
         val isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         setContent {
-            App(settings = (application as MusicPiApplication).settings, offerTestServer = isDebugBuild)
+            App(
+                settings = (application as MusicPiApplication).settings,
+                discovery = remember { discoverServers(applicationContext) },
+                offerTestServer = isDebugBuild,
+            )
         }
     }
 }

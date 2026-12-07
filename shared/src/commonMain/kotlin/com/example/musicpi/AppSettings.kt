@@ -7,19 +7,27 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import okio.ByteString.Companion.decodeBase64
 import okio.Path.Companion.toPath
 
 /** What the app remembers between starts. */
 class AppSettings internal constructor(private val store: DataStore<Preferences>) {
-    /** Where the Pi is, such as `https://musicpi.local`, or null before the first setup. */
-    val serverUrl: Flow<String?> = store.data.map { it[SERVER_URL] }
+    /** The Pi to connect to, or null before the first setup. */
+    val server: Flow<Server?> = store.data.map { saved ->
+        saved[SERVER_URL]?.let { url -> Server(url, saved[SERVER_CA]?.decodeBase64()?.let(::CaCertificate)) }
+    }
 
-    suspend fun setServerUrl(url: String) {
-        store.edit { it[SERVER_URL] = url }
+    /** Saves the address together with its CA, so one is never used with the other's. */
+    suspend fun setServer(server: Server) {
+        store.edit { saved ->
+            saved[SERVER_URL] = server.url
+            if (server.ca == null) saved.remove(SERVER_CA) else saved[SERVER_CA] = server.ca.der.base64()
+        }
     }
 
     private companion object {
         val SERVER_URL = stringPreferencesKey("server_url")
+        val SERVER_CA = stringPreferencesKey("server_ca")
     }
 }
 

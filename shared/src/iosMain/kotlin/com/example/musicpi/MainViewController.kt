@@ -13,5 +13,9 @@ private val settings: AppSettings by lazy {
 
 @OptIn(ExperimentalNativeApi::class)
 fun MainViewController() = ComposeUIViewController {
-    App(settings = settings, offerTestServer = kotlin.native.Platform.isDebugBinary)
+    App(
+        settings = settings,
+        discovery = discoverServers(),
+        offerTestServer = kotlin.native.Platform.isDebugBinary,
+    )
 }
