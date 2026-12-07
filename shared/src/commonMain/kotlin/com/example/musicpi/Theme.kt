@@ -10,15 +10,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+/** The theme picked in the settings. The names are saved, so do not rename them. */
+enum class ThemeChoice { System, Light, Dark }
+
 /**
- * The app's colours: light or dark, following the phone's setting. Every screen takes its colours from
+ * The app's colours: light or dark, as picked in the settings or following the phone. Every screen takes its colours from
  * MaterialTheme.colorScheme, so switching the scheme here switches all of them.
  *
  * Dark is the web UI's palette (web/static/styles.css on the Pi). The web UI has no light version; the light scheme
  * uses the same blues on a light background.
  */
 @Composable
-fun MusicPiTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun MusicPiTheme(choice: ThemeChoice = ThemeChoice.System, content: @Composable () -> Unit) {
+    val darkTheme = when (choice) {
+        ThemeChoice.System -> isSystemInDarkTheme()
+        ThemeChoice.Light -> false
+        ThemeChoice.Dark -> true
+    }
+    SystemBarsTheme(choice, darkTheme)
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         // Cards use the medium shape: rounded like the web UI's panels.

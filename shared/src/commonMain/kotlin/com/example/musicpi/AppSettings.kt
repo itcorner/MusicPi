@@ -33,10 +33,21 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { saved -> saved[APP_LOCK] = on }
     }
 
+    /** Light, dark, or as the phone is set. Saved on this phone only. */
+    val theme: Flow<ThemeChoice> = store.data.map { saved ->
+        // An unknown value (for example from a newer version of the app) counts as "as the phone is set".
+        ThemeChoice.entries.find { it.name == saved[THEME] } ?: ThemeChoice.System
+    }
+
+    suspend fun setTheme(theme: ThemeChoice) {
+        store.edit { saved -> saved[THEME] = theme.name }
+    }
+
     private companion object {
         val SERVER_URL = stringPreferencesKey("server_url")
         val SERVER_CA = stringPreferencesKey("server_ca")
         val APP_LOCK = booleanPreferencesKey("app_lock")
+        val THEME = stringPreferencesKey("theme")
     }
 }
 

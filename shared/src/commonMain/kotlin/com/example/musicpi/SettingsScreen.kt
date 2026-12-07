@@ -18,6 +18,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,6 +56,8 @@ fun SettingsScreen(
     /** False when the phone has no screen lock to ask for. */
     appLockAvailable: Boolean,
     onAppLockChange: (Boolean) -> Unit,
+    theme: ThemeChoice,
+    onThemeChange: (ThemeChoice) -> Unit,
     connect: suspend (String) -> ConnectResult,
     onSave: (Server) -> Unit,
     /** Leaves without saving; null when there is nothing to go back to. */
@@ -173,9 +178,34 @@ fun SettingsScreen(
                 ) { Text("Use the test environment") }
             }
             // During the first setup there is nothing to protect yet.
+            HorizontalDivider()
+            ThemePicker(theme, onThemeChange)
             if (current != null) {
-                HorizontalDivider()
                 AppLockSwitch(on = appLock, available = appLockAvailable, onChange = onAppLockChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePicker(theme: ThemeChoice, onChange: (ThemeChoice) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            ThemeChoice.entries.forEachIndexed { index, choice ->
+                SegmentedButton(
+                    selected = choice == theme,
+                    onClick = { onChange(choice) },
+                    shape = SegmentedButtonDefaults.itemShape(index, ThemeChoice.entries.size),
+                ) {
+                    Text(
+                        when (choice) {
+                            ThemeChoice.System -> "As phone"
+                            ThemeChoice.Light -> "Light"
+                            ThemeChoice.Dark -> "Dark"
+                        },
+                    )
+                }
             }
         }
     }
@@ -250,6 +280,8 @@ private fun SettingsScreenPreview() {
             appLock = false,
             appLockAvailable = true,
             onAppLockChange = {},
+            theme = ThemeChoice.System,
+            onThemeChange = {},
             connect = { ConnectResult.Unreachable },
             onSave = {},
             onBack = {},

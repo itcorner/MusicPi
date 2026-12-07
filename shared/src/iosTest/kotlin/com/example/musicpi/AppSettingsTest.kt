@@ -32,4 +32,14 @@ class AppSettingsTest {
         settings.setAppLock(false)
         assertFalse(settings.appLock.first())
     }
+
+    @Test
+    fun theThemeFollowsThePhoneUntilPicked() = runBlocking {
+        val settings = createSettings(NSTemporaryDirectory() + NSUUID().UUIDString)
+        assertEquals(ThemeChoice.System, settings.theme.first())
+        for (theme in listOf(ThemeChoice.Dark, ThemeChoice.Light, ThemeChoice.System)) {
+            settings.setTheme(theme)
+            assertEquals(theme, settings.theme.first())
+        }
+    }
 }

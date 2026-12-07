@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The settings once they have been read; [server] is null when none was saved yet. */
-private class Saved(val server: Server?, val appLock: Boolean)
+private class Saved(val server: Server?, val appLock: Boolean, val theme: ThemeChoice)
 
 /** Chooses between the two screens: the rooms, and the settings to connect to the Pi. */
 @Composable
@@ -41,10 +41,11 @@ fun App(
     deviceLock: DeviceLock,
     offerTestServer: Boolean,
 ) {
-    MusicPiTheme {
+    // Read before the theme, because the theme depends on it.
+    val saved by remember(settings) { combine(settings.server, settings.appLock, settings.theme, ::Saved) }
+        .collectAsStateWithLifecycle(null)
+    MusicPiTheme(saved?.theme ?: ThemeChoice.System) {
         Surface(modifier = Modifier.fillMaxSize()) {
-            val saved by remember(settings) { combine(settings.server, settings.appLock, ::Saved) }
-                .collectAsStateWithLifecycle(null)
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
@@ -83,6 +84,8 @@ fun App(
                             offerTestServer = offerTestServer,
                             appLock = current.appLock,
                             appLockAvailable = lockAvailable,
+                            theme = current.theme,
+                            onThemeChange = { theme -> scope.launch { settings.setTheme(theme) } },
                             onAppLockChange = { on ->
                                 scope.launch {
                                     // Asks first, so that tapping around cannot turn it off. Turning it off without a screen
