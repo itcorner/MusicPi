@@ -1,5 +1,6 @@
 package com.example.musicpi
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Shown instead of the app while it is locked. Asks for the phone's unlock right away, and again on a tap. */
+/**
+ * Shown on top of the app while it is locked. Asks for the phone's unlock right away, and again on a tap.
+ *
+ * Its background lets the blurred app shine through. Where blurring is not possible, it covers the app almost
+ * completely, so that only an outline remains.
+ */
 @Composable
 fun LockedScreen(unlock: suspend () -> Unit, modifier: Modifier = Modifier) {
     var asking by remember { mutableStateOf(false) }
@@ -50,7 +56,10 @@ fun LockedScreen(unlock: suspend () -> Unit, modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (canBlur) 0.6f else 0.92f))
+            .padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
