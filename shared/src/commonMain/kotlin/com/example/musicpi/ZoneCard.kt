@@ -71,7 +71,7 @@ internal fun toVolumeStep(value: Float): Int = (value / 2).roundToInt() * 2
 @Preview
 @Composable
 private fun ZoneCardPreview() {
-    MaterialTheme {
+    MusicPiTheme {
         ZoneCard(
             zone = fakeZones.first(),
             inputs = fakeInputs,

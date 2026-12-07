@@ -2,7 +2,6 @@ package com.example.musicpi
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +41,7 @@ fun App(
     deviceLock: DeviceLock,
     offerTestServer: Boolean,
 ) {
-    MaterialTheme {
+    MusicPiTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             val saved by remember(settings) { combine(settings.server, settings.appLock, ::Saved) }
                 .collectAsStateWithLifecycle(null)
@@ -63,7 +62,7 @@ fun App(
             Box {
                 // While locked the app stays visible behind the lock, so it is clear what unlocking leads to, but it
                 // cannot be read, reached by screen readers or touched. Unlocking keeps it as it is: nothing reloads.
-                Box(if (locked) Modifier.blur(16.dp).ignoreTouches().clearAndSetSemantics {} else Modifier) {
+                Box(if (locked) Modifier.blur(8.dp).ignoreTouches().clearAndSetSemantics {} else Modifier) {
                     val server = current.server
                     if (server == null || settingsOpen) {
                         val close = { settingsOpen = false }

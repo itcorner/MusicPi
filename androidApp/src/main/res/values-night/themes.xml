@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dark mode: avoids a white flash while the app starts. -->
+    <style name="Theme.MusicPi" parent="android:Theme.Material.NoActionBar" />
+</resources>

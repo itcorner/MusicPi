@@ -47,7 +47,7 @@ fun SourceSelector(
 @Preview
 @Composable
 private fun SourceSelectorPreview() {
-    MaterialTheme {
+    MusicPiTheme {
         SourceSelector(inputs = fakeInputs, selectedId = 1, onSelect = {})
     }
 }

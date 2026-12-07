@@ -102,7 +102,7 @@ private fun ProblemCard(text: String) {
 @Preview
 @Composable
 private fun RoomsScreenPreview() {
-    MaterialTheme {
+    MusicPiTheme {
         RoomsScreen(
             state = RoomsUiState(rooms = Rooms(zones = fakeZones, inputs = fakeInputs), serverReachable = false),
             onPowerChange = { _, _ -> },

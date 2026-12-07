@@ -1,0 +1,4 @@
+<resources>
+    <!-- Only the window behind the Compose UI, visible for a moment while the app starts. -->
+    <style name="Theme.MusicPi" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

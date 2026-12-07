@@ -58,7 +58,7 @@ fun LockedScreen(unlock: suspend () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (canBlur) 0.6f else 0.92f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (canBlur) 0.45f else 0.85f))
             .padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -76,5 +76,5 @@ fun LockedScreen(unlock: suspend () -> Unit, modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun LockedScreenPreview() {
-    MaterialTheme { LockedScreen(unlock = {}) }
+    MusicPiTheme { LockedScreen(unlock = {}) }
 }

@@ -242,7 +242,7 @@ private fun ConfirmCaDialog(question: ConnectResult.ConfirmCa, onTrust: () -> Un
 @Preview
 @Composable
 private fun SettingsScreenPreview() {
-    MaterialTheme {
+    MusicPiTheme {
         SettingsScreen(
             current = Server("https://musicpi.local"),
             found = listOf(FoundServer("musicpi", listOf("https://musicpi.local"))),
