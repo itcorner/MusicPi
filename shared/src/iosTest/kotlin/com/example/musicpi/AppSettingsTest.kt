@@ -7,7 +7,9 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AppSettingsTest {
     @Test
@@ -19,5 +21,15 @@ class AppSettingsTest {
             settings.setServer(server)
             assertEquals(server, settings.server.first())
         }
+    }
+
+    @Test
+    fun theAppLockIsOffUntilTurnedOn() = runBlocking {
+        val settings = createSettings(NSTemporaryDirectory() + NSUUID().UUIDString)
+        assertFalse(settings.appLock.first())
+        settings.setAppLock(true)
+        assertTrue(settings.appLock.first())
+        settings.setAppLock(false)
+        assertFalse(settings.appLock.first())
     }
 }

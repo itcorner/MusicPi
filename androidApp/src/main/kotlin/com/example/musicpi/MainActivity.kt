@@ -15,6 +15,9 @@ class MainActivity : ComponentActivity() {
     // Nothing to do with the answer: the app keeps trying to connect and succeeds once it is allowed to.
     private val requestLocalNetwork = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    // Registered while the activity is created, as Android requires.
+    private val deviceLock = ActivityDeviceLock(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -31,6 +34,7 @@ class MainActivity : ComponentActivity() {
             App(
                 settings = (application as MusicPiApplication).settings,
                 discovery = remember { discoverServers(applicationContext) },
+                deviceLock = deviceLock,
                 offerTestServer = isDebugBuild,
             )
         }

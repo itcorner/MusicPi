@@ -2,20 +2,24 @@ package com.example.musicpi
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -26,7 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +48,11 @@ fun SettingsScreen(
     /** The Pis that announce themselves on the network. */
     found: List<FoundServer>,
     offerTestServer: Boolean,
+    /** Whether this phone asks for its unlock before showing the app. */
+    appLock: Boolean,
+    /** False when the phone has no screen lock to ask for. */
+    appLockAvailable: Boolean,
+    onAppLockChange: (Boolean) -> Unit,
     connect: suspend (String) -> ConnectResult,
     onSave: (Server) -> Unit,
     /** Leaves without saving; null when there is nothing to go back to. */
@@ -161,7 +172,39 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Use the test environment") }
             }
+            // During the first setup there is nothing to protect yet.
+            if (current != null) {
+                HorizontalDivider()
+                AppLockSwitch(on = appLock, available = appLockAvailable, onChange = onAppLockChange)
+            }
         }
+    }
+}
+
+@Composable
+private fun AppLockSwitch(on: Boolean, available: Boolean, onChange: (Boolean) -> Unit) {
+    // Turning it off stays possible after the screen lock was removed.
+    val enabled = available || on
+    Row(
+        // The whole row reacts to a tap, and screen readers announce it as one switch.
+        modifier = Modifier.fillMaxWidth().toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Ask to unlock the app", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = if (available) {
+                    "Asks for your fingerprint, face or the phone's PIN when the app opens, so small children " +
+                        "cannot change the music by accident. Only on this phone."
+                } else {
+                    "Set a screen lock on this phone first."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = on, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -204,6 +247,9 @@ private fun SettingsScreenPreview() {
             current = Server("https://musicpi.local"),
             found = listOf(FoundServer("musicpi", listOf("https://musicpi.local"))),
             offerTestServer = true,
+            appLock = false,
+            appLockAvailable = true,
+            onAppLockChange = {},
             connect = { ConnectResult.Unreachable },
             onSave = {},
             onBack = {},

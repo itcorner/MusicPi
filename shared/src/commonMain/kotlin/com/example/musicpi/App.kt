@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -21,24 +22,43 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** The saved Pi once it has been read; [server] is null when none was saved yet. */
-private class Saved(val server: Server?)
+/** The settings once they have been read; [server] is null when none was saved yet. */
+private class Saved(val server: Server?, val appLock: Boolean)
 
 /** Chooses between the two screens: the rooms, and the settings to connect to the Pi. */
 @Composable
-fun App(settings: AppSettings, discovery: Flow<List<FoundServer>>, offerTestServer: Boolean) {
+fun App(
+    settings: AppSettings,
+    discovery: Flow<List<FoundServer>>,
+    deviceLock: DeviceLock,
+    offerTestServer: Boolean,
+) {
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            val saved by remember(settings) { settings.server.map { Saved(it) } }
+            val saved by remember(settings) { combine(settings.server, settings.appLock, ::Saved) }
                 .collectAsStateWithLifecycle(null)
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
+            val appLock = viewModel { AppLock() }
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { appLock.onBackground() }
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { appLock.onForeground() }
+            // Read again whenever the app comes back: the screen lock may have been removed meanwhile.
+            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+            val lockAvailable = remember(lifecycleState) { deviceLock.isAvailable() }
+
             // Reading the file takes a moment; showing nothing avoids a flash of the wrong screen.
-            val server = (saved ?: return@Surface).server
+            val current = saved ?: return@Surface
+            // Without a screen lock there is nothing to unlock with, so the app would stay closed for good.
+            if (current.appLock && lockAvailable && !appLock.unlocked) {
+                LockedScreen(unlock = { if (deviceLock.confirm("Unlock MusicPi")) appLock.unlock() })
+                return@Surface
+            }
+
+            val server = current.server
             if (server == null || settingsOpen) {
                 val close = { settingsOpen = false }
                 NavigationBackHandler(
@@ -52,6 +72,20 @@ fun App(settings: AppSettings, discovery: Flow<List<FoundServer>>, offerTestServ
                     current = server,
                     found = found,
                     offerTestServer = offerTestServer,
+                    appLock = current.appLock,
+                    appLockAvailable = lockAvailable,
+                    onAppLockChange = { on ->
+                        scope.launch {
+                            // Asks first, so that tapping around cannot turn it off. Turning it off without a screen
+                            // lock needs no question: the app is not locked then anyway.
+                            val confirmed = (!on && !lockAvailable) ||
+                                deviceLock.confirm(if (on) "Turn on the app lock" else "Turn off the app lock")
+                            if (confirmed) {
+                                if (on) appLock.unlock()
+                                settings.setAppLock(on)
+                            }
+                        }
+                    },
                     connect = { url -> connect(url, saved = server) },
                     onSave = { newServer ->
                         scope.launch {
