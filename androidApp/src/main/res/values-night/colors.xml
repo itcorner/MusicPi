@@ -1,0 +1,4 @@
+<resources>
+    <!-- The web UI's background colour, so the start matches the app. -->
+    <color name="window_background">#07131F</color>
+</resources>

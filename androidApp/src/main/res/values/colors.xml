@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#10233A</color>
+    <!-- The app's light background, so the start matches the app. -->
+    <color name="window_background">#F3F7FF</color>
 </resources>
