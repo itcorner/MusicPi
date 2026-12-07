@@ -1,7 +1,9 @@
 package com.example.musicpi
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -45,7 +48,13 @@ fun App(
     val saved by remember(settings) { combine(settings.server, settings.appLock, settings.theme, ::Saved) }
         .collectAsStateWithLifecycle(null)
     MusicPiTheme(saved?.theme ?: ThemeChoice.System) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        // Transparent, so that the gradient behind it shows through. The text colour has to be given then: Compose
+        // cannot pick one that fits a transparent background.
+        Surface(
+            modifier = Modifier.fillMaxSize().background(LocalGradients.current.background),
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 

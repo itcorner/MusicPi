@@ -7,6 +7,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -28,13 +31,36 @@ fun MusicPiTheme(choice: ThemeChoice = ThemeChoice.System, content: @Composable 
         ThemeChoice.Dark -> true
     }
     SystemBarsTheme(choice, darkTheme)
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        // Cards use the medium shape: rounded like the web UI's panels.
-        shapes = Shapes(medium = RoundedCornerShape(20.dp)),
-        content = content,
-    )
+    CompositionLocalProvider(LocalGradients provides if (darkTheme) DarkGradients else LightGradients) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            // Cards use the medium shape: rounded like the web UI's panels.
+            shapes = Shapes(medium = RoundedCornerShape(20.dp)),
+            content = content,
+        )
+    }
 }
+
+/**
+ * The web UI's gradients. Material's colour scheme has no place for gradients, so the theme hands them out
+ * separately: read them with LocalGradients.current.
+ */
+class Gradients(val background: Brush, val card: Brush, val cardBorder: Color)
+
+val LocalGradients = staticCompositionLocalOf { LightGradients }
+
+// Like the web UI's linear-gradient(145deg, ...): from the top left to the bottom right.
+private val DarkGradients = Gradients(
+    background = Brush.linearGradient(listOf(Color(0xFF07131F), Color(0xFF0F2130))), // body
+    card = Brush.linearGradient(listOf(Color(0xE607131F), Color(0xF2183653))), // .zone-card
+    cardBorder = Color.White.copy(alpha = 0.08f),
+)
+
+private val LightGradients = Gradients(
+    background = Brush.linearGradient(listOf(Color(0xFFF3F7FF), Color(0xFFE1EBF8))),
+    card = Brush.linearGradient(listOf(Color.White, Color(0xFFE8F1FC))),
+    cardBorder = Color(0xFF07131F).copy(alpha = 0.08f),
+)
 
 // The web UI's names, from its :root block.
 private val WebBackground = Color(0xFF07131F) // --bg
