@@ -137,7 +137,7 @@ private fun WelcomeArt(modifier: Modifier = Modifier) {
         )
         // Sound rings, thinner and fainter outwards, with a dot travelling on each.
         for (index in 0..2) {
-            val r = radius * (0.66f + index * 0.12f)
+            val r = radius * (0.72f + index * 0.12f)
             val alpha = 0.45f - index * 0.13f
             drawCircle(ring.copy(alpha = alpha), radius = r, center = center, style = Stroke(width = radius * (0.014f - index * 0.003f)))
             val angle = (-50.0 + index * 115.0) * PI / 180
@@ -148,7 +148,7 @@ private fun WelcomeArt(modifier: Modifier = Modifier) {
             )
         }
         // The tile: a soft shadow, then navy with light from above and a fine light edge.
-        val tile = radius * 1.1f
+        val tile = radius * 0.9f
         val corner = CornerRadius(tile * 0.24f)
         val tileTopLeft = center - Offset(tile / 2, tile / 2)
         // A soft shadow: layers that grow and fade, slightly below the tile.
