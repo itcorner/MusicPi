@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +36,6 @@ fun ZoneCard(
     var dragVolume by remember { mutableStateOf<Int?>(null) }
     val shownVolume = dragVolume ?: zone.volume
 
-    val sliderState = rememberSliderState(value = shownVolume.toFloat(), trackRange = 0f..100f)
-    sliderState.value = shownVolume.toFloat()
-
     val gradients = LocalGradients.current
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -63,15 +58,15 @@ fun ZoneCard(
                 Text("Source:")
                 SourceSelector(inputs = inputs, selectedId = zone.source, onSelect = onSourceChange)
             }
-            Text("Volume: $shownVolume")
-            Slider(
-                state = sliderState,
-                onValueChange = { dragVolume = toVolumeStep(it) },
-                onValueChangeFinished = {
+            VolumeControl(
+                volume = shownVolume,
+                enabled = zone.power,
+                onChange = { dragVolume = it },
+                onDone = {
                     dragVolume?.let(onVolumeChange)
                     dragVolume = null
                 },
-                enabled = zone.power,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
