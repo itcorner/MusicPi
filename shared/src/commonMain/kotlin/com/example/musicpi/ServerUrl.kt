@@ -15,7 +15,7 @@ fun toServerUrl(input: String): String? {
     if (text.isEmpty() || text.any { it.isWhitespace() }) return null
     val url = parseUrl(if ("://" in text) text else "https://$text") ?: return null
     val isWebAddress = url.protocol == URLProtocol.HTTP || url.protocol == URLProtocol.HTTPS
-    // Only the server counts; a page copied from the browser, such as /status, is cut off.
+    // Only the server counts; a page copied from the browser, such as /system, is cut off.
     if (!isWebAddress || url.host.isEmpty()) return null
     val port = if (url.port == url.protocol.defaultPort) "" else ":${url.port}"
     return "${url.protocol.name}://${url.host.lowercase()}$port"

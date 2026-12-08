@@ -12,7 +12,7 @@ class ServerUrlTest {
             "  MusicPi.local/ " to "https://musicpi.local",
             "192.168.1.5" to "https://192.168.1.5",
             "musicpi.local:8443" to "https://musicpi.local:8443",
-            "https://musicpi.local:443/status?x=1#top" to "https://musicpi.local",
+            "https://musicpi.local:443/system?x=1#top" to "https://musicpi.local",
             "http://10.0.2.2:8000" to "http://10.0.2.2:8000",
             "http://musicpi:80" to "http://musicpi",
         )
