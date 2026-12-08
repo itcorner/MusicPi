@@ -4,6 +4,21 @@ A phone app for [MPDRussoundPi](https://github.com/itcorner/MPDRussoundPi), the 
 Russound multi-room audio systems. One code base for Android and iOS, written in Kotlin Multiplatform with
 Compose Multiplatform.
 
+<table>
+  <tr>
+    <td><img src="docs/screenshots/welcome.png" alt="Welcome screen with the setup steps" width="200"></td>
+    <td><img src="docs/screenshots/rooms.png" alt="Rooms with power switches, sources and volume bars" width="200"></td>
+    <td><img src="docs/screenshots/radio.png" alt="Radio players with station logos, in dark mode" width="200"></td>
+    <td><img src="docs/screenshots/station.png" alt="Choosing a station from the favorites" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center">First start</td>
+    <td align="center">Rooms</td>
+    <td align="center">Radio</td>
+    <td align="center">Favorites</td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Rooms:** switch rooms on and off, choose the source and set the volume. Arrange the rooms in your own order
