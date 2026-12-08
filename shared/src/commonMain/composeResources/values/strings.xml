@@ -102,7 +102,7 @@
     <string name="system_certificate">Uses a certificate this phone already trusts.</string>
     <string name="this_pi">This Pi</string>
     <string name="appearance">Appearance</string>
-    <string name="theme_system">As phone</string>
+    <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="app_lock_title">Ask to unlock the app</string>
