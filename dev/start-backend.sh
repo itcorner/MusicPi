@@ -2,7 +2,7 @@
 # Starts the dummy controller and the real web server on this Mac. See dev/README.md.
 set -eu
 
-backend_dir="${MPDRUSSOUND_DIR:-$HOME/Documents/MPDRussoundPi-dummy}"
+backend_dir="${MPDRUSSOUND_DIR:-$HOME/Documents/MPDRussoundPi}"
 python="${MPDRUSSOUND_PYTHON:-$HOME/Documents/MPDRussoundPi/.venv/bin/python}"
 web_host="${WEB_HOST:-127.0.0.1}"
 dev_dir="$(cd "$(dirname "$0")" && pwd)"

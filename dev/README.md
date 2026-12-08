@@ -20,5 +20,5 @@ dev/start-backend.sh --reset    # start again with the original rooms and values
   It then appears in the list of the app's settings.
   Anyone on the network can then use it.
 
-The server code comes from `~/Documents/MPDRussoundPi-dummy`, a Git worktree of the branch
-`fix/dummy-matches-controller`. Once that is merged, set `MPDRUSSOUND_DIR` to the normal checkout.
+The server code comes from the checkout in `~/Documents/MPDRussoundPi` (branch `develop`), with its
+`.venv`. Set `MPDRUSSOUND_DIR` to use another one, for example a worktree with a change to try out.
