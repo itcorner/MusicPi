@@ -98,8 +98,8 @@ fun RadioScreen(
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier.belowTopBar(padding).fillMaxSize(),
+            contentPadding = listPadding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val problem = when {

@@ -98,7 +98,7 @@ fun RoomsScreen(
         if (arranging) {
             ArrangeList(zones, onOrderChange, Modifier.padding(barPadding))
         } else {
-            RoomList(state, zones, searching, onPowerChange, onSourceChange, onVolumeChange, Modifier.padding(barPadding))
+            RoomList(state, zones, searching, onPowerChange, onSourceChange, onVolumeChange, barPadding)
         }
     }
 }
@@ -111,18 +111,18 @@ private fun RoomList(
     onPowerChange: (Zone, Boolean) -> Unit,
     onSourceChange: (Zone, Int) -> Unit,
     onVolumeChange: (Zone, Int) -> Unit,
-    modifier: Modifier = Modifier,
+    bars: PaddingValues,
 ) {
     val problem = problemText(state, searching)
     if (state.rooms == null && problem == null) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.padding(bars).fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
     }
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.belowTopBar(bars).fillMaxSize(),
+        contentPadding = listPadding(bars),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (problem != null) {

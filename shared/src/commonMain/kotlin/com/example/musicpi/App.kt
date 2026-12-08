@@ -1,12 +1,22 @@
 package com.example.musicpi
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,12 +29,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -35,15 +50,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
-import musicpi.shared.generated.resources.Res
-import musicpi.shared.generated.resources.nav_radio
-import musicpi.shared.generated.resources.nav_rooms
-import org.jetbrains.compose.resources.painterResource
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.nav_radio
+import musicpi.shared.generated.resources.nav_rooms
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /** The settings once they have been read; [server] is null when none was saved yet. */
 private class Saved(val server: Server?, val appLock: Boolean, val theme: ThemeChoice, val roomOrder: List<String>)
@@ -259,23 +275,55 @@ private fun ConnectedRooms(
 
 private enum class Tab { Rooms, Radio }
 
+/**
+ * Rooms and Radio as a small capsule floating above the content, which scrolls on underneath it (see [listPadding]).
+ * Translucent, so what scrolls behind stays faintly visible.
+ */
 @Composable
 private fun MainTabs(selected: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        NavigationBarItem(
-            selected = selected == Tab.Rooms,
-            onClick = { onSelect(Tab.Rooms) },
-            icon = { Icon(painterResource(Res.drawable.nav_rooms), contentDescription = null) },
-            label = { Text("Rooms") },
-        )
-        NavigationBarItem(
-            selected = selected == Tab.Radio,
-            onClick = { onSelect(Tab.Radio) },
-            icon = { Icon(painterResource(Res.drawable.nav_radio), contentDescription = null) },
-            label = { Text("Radio") },
-        )
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 10.dp, top = 6.dp), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                .clip(CircleShape)
+                .background(colors.surfaceContainerLowest.copy(alpha = 0.72f))
+                .border(1.dp, LocalGradients.current.cardBorder, CircleShape)
+                .padding(4.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            TabItem("Rooms", Res.drawable.nav_rooms, selected == Tab.Rooms) { onSelect(Tab.Rooms) }
+            TabItem("Radio", Res.drawable.nav_radio, selected == Tab.Radio) { onSelect(Tab.Radio) }
+        }
     }
 }
+
+@Composable
+private fun TabItem(label: String, icon: DrawableResource, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (selected) colors.primary else Color.Transparent)
+    val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant)
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(background)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = content)
+    }
+}
+
+/** The padding of a list on a screen with the floating tabs: its end stays reachable above them. */
+internal fun listPadding(bars: PaddingValues) =
+    PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bars.calculateBottomPadding() + 16.dp)
+
+/** Keeps only the top bar's space free, so the content can scroll on under the floating tabs. */
+internal fun Modifier.belowTopBar(bars: PaddingValues) = padding(top = bars.calculateTopPadding())
 
 /** The Pi announces the saved identity, but with a new certificate: the user compares the fingerprint first. */
 @Composable
