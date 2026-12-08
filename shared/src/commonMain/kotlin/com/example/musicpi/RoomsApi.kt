@@ -8,16 +8,20 @@ import io.ktor.client.plugins.sse.SSE
 import io.ktor.client.plugins.sse.sse
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLPathPart
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** Talks to the Pi's web API. The contract is `web/API.md` in the MPDRussoundPi repository. */
 class RoomsApi(server: Server) {
@@ -68,6 +72,44 @@ class RoomsApi(server: Server) {
             incoming.collect { send(Unit) }
         }
     }.conflate()
+
+    /** The radio players; see [Playback]. */
+    suspend fun playback(): Playback = client.get("$serverUrl/api/playback").body()
+
+    /** TuneIn stations for [query] (2 to 80 characters), found by the Pi. */
+    suspend fun searchStations(query: String): List<Station> =
+        client.get("$serverUrl/api/playback/catalogs/tunein/search") { parameter("q", query) }.body<StationSearch>().stations
+
+    /**
+     * Sends [command] for [output] with the revisions it was shown with, so the Pi refuses it (409) if something
+     * changed meanwhile. The key lets the Pi recognise a repeated request.
+     */
+    suspend fun send(output: RadioOutput, command: RadioCommand, key: String): Operation {
+        val body = buildJsonObject {
+            put("action", command.action)
+            put("expected_config_revision", output.snapshot.configRevision)
+            put("expected_control_revision", output.output.controlRevision)
+            put("idempotency_key", key)
+            when (command) {
+                is RadioCommand.Favorite -> put("key", command.station.key)
+                is RadioCommand.TuneIn -> {
+                    put("station_id", command.station.stationId)
+                    put("station_name", command.station.name)
+                }
+                else -> Unit
+            }
+        }
+        val path = "$serverUrl/api/playback/agents/${output.agent.agentId.encodeURLPathPart()}/outputs/" +
+            output.output.id.encodeURLPathPart() + "/operations"
+        return client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.body<OperationAnswer>().operation ?: error("No operation in the answer")
+    }
+
+    suspend fun operation(agentId: String, id: String): Operation =
+        client.get("$serverUrl/api/playback/agents/${agentId.encodeURLPathPart()}/operations/${id.encodeURLPathPart()}")
+            .body<OperationAnswer>().operation ?: Operation(id, "outcome_unknown")
 
     fun close() = client.close()
 }

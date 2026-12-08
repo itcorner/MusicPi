@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +37,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.delay
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.nav_radio
+import musicpi.shared.generated.resources.nav_rooms
+import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -199,16 +206,55 @@ private fun ConnectedRooms(
         )
     }
 
-    RoomsScreen(
-        state = state,
-        searching = searching,
-        order = roomOrder,
-        onOrderChange = onRoomOrderChange,
-        onPowerChange = viewModel::setPower,
-        onSourceChange = viewModel::setSource,
-        onVolumeChange = viewModel::setVolume,
-        onOpenSettings = onOpenSettings,
-    )
+    // Rooms and Radio share the bottom bar; which one shows survives turning the phone.
+    var tab by rememberSaveable { mutableStateOf(Tab.Rooms) }
+    val bottomBar = @Composable { MainTabs(tab, onSelect = { tab = it }) }
+    if (tab == Tab.Radio) {
+        val radio = viewModel(key = "radio ${server.url} ${server.ca?.fingerprint}") { RadioViewModel(RoomsApi(server)) }
+        val radioState by radio.state.collectAsStateWithLifecycle()
+        LaunchedEffect(radio, lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { radio.follow() }
+        }
+        RadioScreen(
+            state = radioState,
+            onCommand = radio::send,
+            search = radio::search,
+            onOpenSettings = onOpenSettings,
+            bottomBar = bottomBar,
+        )
+    } else {
+        RoomsScreen(
+            state = state,
+            searching = searching,
+            order = roomOrder,
+            onOrderChange = onRoomOrderChange,
+            onPowerChange = viewModel::setPower,
+            onSourceChange = viewModel::setSource,
+            onVolumeChange = viewModel::setVolume,
+            onOpenSettings = onOpenSettings,
+            bottomBar = bottomBar,
+        )
+    }
+}
+
+private enum class Tab { Rooms, Radio }
+
+@Composable
+private fun MainTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        NavigationBarItem(
+            selected = selected == Tab.Rooms,
+            onClick = { onSelect(Tab.Rooms) },
+            icon = { Icon(painterResource(Res.drawable.nav_rooms), contentDescription = null) },
+            label = { Text("Rooms") },
+        )
+        NavigationBarItem(
+            selected = selected == Tab.Radio,
+            onClick = { onSelect(Tab.Radio) },
+            icon = { Icon(painterResource(Res.drawable.nav_radio), contentDescription = null) },
+            label = { Text("Radio") },
+        )
+    }
 }
 
 /** The Pi announces the saved identity, but with a new certificate: the user compares the fingerprint first. */

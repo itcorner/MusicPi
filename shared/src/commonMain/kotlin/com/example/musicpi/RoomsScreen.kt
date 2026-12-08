@@ -63,6 +63,7 @@ fun RoomsScreen(
     modifier: Modifier = Modifier,
     /** The Pi did not answer and is being looked for at another address. */
     searching: Boolean = false,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     // Saveable, so that turning the phone keeps the user in the middle of arranging.
     var arranging by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +77,8 @@ fun RoomsScreen(
         modifier = modifier,
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // No tabs while arranging: Done or Back ends it first.
+        bottomBar = { if (!arranging) bottomBar() },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

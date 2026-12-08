@@ -1,0 +1,115 @@
+package com.example.musicpi
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.ktor.client.plugins.ClientRequestException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+/** What the radio screen shows. */
+data class RadioUiState(
+    /** The last answer, or null before the first one. */
+    val playback: Playback? = null,
+    val reachable: Boolean = true,
+    /** Outputs with a command on its way, by [RadioOutput.key]. */
+    val busy: Set<String> = emptySet(),
+    /** Why the last command failed, or null. */
+    val error: String? = null,
+)
+
+/** Keeps the radio players up to date while the screen is visible and sends what the user chooses. */
+class RadioViewModel(private val api: RoomsApi) : ViewModel() {
+    private val _state = MutableStateFlow(RadioUiState())
+    val state: StateFlow<RadioUiState> = _state.asStateFlow()
+
+    /** Runs until cancelled; the caller runs it only while the screen is visible. */
+    suspend fun follow() {
+        while (true) {
+            refresh()
+            delay(REFRESH_MS)
+        }
+    }
+
+    private suspend fun refresh() {
+        try {
+            val playback = api.playback()
+            _state.update { it.copy(playback = playback, reachable = true) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _state.update { it.copy(reachable = false) }
+        }
+    }
+
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    /** Sends [command] and follows it until the Pi has carried it out (or refused it). */
+    fun send(output: RadioOutput, command: RadioCommand) {
+        if (output.key in _state.value.busy) return
+        _state.update { it.copy(busy = it.busy + output.key, error = null) }
+        viewModelScope.launch {
+            try {
+                val status = sendFollowed(output, command)
+                if (status != "applied") {
+                    _state.update { it.copy(error = "${output.output.label}: the Pi could not do that ($status).") }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "${output.output.label}: no answer from the Pi. Try again.") }
+            } finally {
+                refresh()
+                _state.update { it.copy(busy = it.busy - output.key) }
+            }
+        }
+    }
+
+    private suspend fun sendFollowed(shown: RadioOutput, command: RadioCommand): String {
+        var output = shown
+        repeat(3) { attempt ->
+            val operation = try {
+                api.send(output, command, newKey())
+            } catch (e: ClientRequestException) {
+                // 409: something changed since the screen was drawn. Try again with what the Pi has now.
+                if (e.response.status.value != 409 || attempt == 2) throw e
+                output = api.playback().outputs.firstOrNull { it.key == shown.key } ?: throw e
+                return@repeat
+            }
+            var status = operation.status
+            var waited = 0L
+            while (status !in finishedStates && waited < FOLLOW_LIMIT_MS) {
+                delay(POLL_MS)
+                waited += POLL_MS
+                status = api.operation(output.agent.agentId, operation.id).status
+            }
+            return if (status in finishedStates) status else "outcome_unknown"
+        }
+        return "outcome_unknown"
+    }
+
+    /** Stations on TuneIn, or an explanation why there are none. */
+    suspend fun search(query: String): Result<List<Station>> = try {
+        Result.success(api.searchStations(query.trim()))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    override fun onCleared() = api.close()
+
+    private companion object {
+        const val REFRESH_MS = 3_000L
+        const val POLL_MS = 1_000L
+        const val FOLLOW_LIMIT_MS = 30_000L
+
+        /** 16 to 128 letters, digits, `_` or `-`, as the Pi requires. */
+        fun newKey(): String = "app-" + List(24) { "abcdefghijklmnopqrstuvwxyz0123456789"[Random.nextInt(36)] }.joinToString("")
+    }
+}
