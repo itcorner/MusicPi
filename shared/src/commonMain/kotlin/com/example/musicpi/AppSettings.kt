@@ -43,11 +43,24 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { saved -> saved[THEME] = theme.name }
     }
 
+    /**
+     * The rooms' keys ([Zone.key]) in the order the user arranged them, or empty for the Pi's order. Saved on this
+     * phone only, so everyone can put their own room first.
+     */
+    val roomOrder: Flow<List<String>> = store.data.map { saved ->
+        saved[ROOM_ORDER]?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+    }
+
+    suspend fun setRoomOrder(keys: List<String>) {
+        store.edit { saved -> saved[ROOM_ORDER] = keys.joinToString(",") }
+    }
+
     private companion object {
         val SERVER_URL = stringPreferencesKey("server_url")
         val SERVER_CA = stringPreferencesKey("server_ca")
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val THEME = stringPreferencesKey("theme")
+        val ROOM_ORDER = stringPreferencesKey("room_order")
     }
 }
 

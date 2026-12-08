@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The settings once they have been read; [server] is null when none was saved yet. */
-private class Saved(val server: Server?, val appLock: Boolean, val theme: ThemeChoice)
+private class Saved(val server: Server?, val appLock: Boolean, val theme: ThemeChoice, val roomOrder: List<String>)
 
 /** Chooses between the two screens: the rooms, and the settings to connect to the Pi. */
 @Composable
@@ -45,7 +45,7 @@ fun App(
     offerTestServer: Boolean,
 ) {
     // Read before the theme, because the theme depends on it.
-    val saved by remember(settings) { combine(settings.server, settings.appLock, settings.theme, ::Saved) }
+    val saved by remember(settings) { combine(settings.server, settings.appLock, settings.theme, settings.roomOrder, ::Saved) }
         .collectAsStateWithLifecycle(null)
     MusicPiTheme(saved?.theme ?: ThemeChoice.System) {
         // Transparent, so that the gradient behind it shows through. The text colour has to be given then: Compose
@@ -117,7 +117,12 @@ fun App(
                             onBack = if (server == null) null else close,
                         )
                     } else {
-                        ConnectedRooms(server, onOpenSettings = { settingsOpen = true })
+                        ConnectedRooms(
+                            server = server,
+                            roomOrder = current.roomOrder,
+                            onRoomOrderChange = { keys -> scope.launch { settings.setRoomOrder(keys) } },
+                            onOpenSettings = { settingsOpen = true },
+                        )
                     }
                 }
                 if (locked) {
@@ -129,7 +134,12 @@ fun App(
 }
 
 @Composable
-private fun ConnectedRooms(server: Server, onOpenSettings: () -> Unit) {
+private fun ConnectedRooms(
+    server: Server,
+    roomOrder: List<String>,
+    onRoomOrderChange: (List<String>) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     // The key gives every Pi its own view model, so rooms of another one never show up.
     val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -142,6 +152,8 @@ private fun ConnectedRooms(server: Server, onOpenSettings: () -> Unit) {
 
     RoomsScreen(
         state = state,
+        order = roomOrder,
+        onOrderChange = onRoomOrderChange,
         onPowerChange = viewModel::setPower,
         onSourceChange = viewModel::setSource,
         onVolumeChange = viewModel::setVolume,

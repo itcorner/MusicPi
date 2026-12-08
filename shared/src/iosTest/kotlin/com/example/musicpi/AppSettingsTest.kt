@@ -42,4 +42,12 @@ class AppSettingsTest {
             assertEquals(theme, settings.theme.first())
         }
     }
+
+    @Test
+    fun theRoomOrderIsThePisUntilArranged() = runBlocking {
+        val settings = createSettings(NSTemporaryDirectory() + NSUUID().UUIDString)
+        assertEquals(emptyList(), settings.roomOrder.first())
+        settings.setRoomOrder(listOf("1-3", "2-1", "1-1"))
+        assertEquals(listOf("1-3", "2-1", "1-1"), settings.roomOrder.first())
+    }
 }
