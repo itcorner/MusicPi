@@ -56,9 +56,10 @@ private val DarkGradients = Gradients(
     cardBorder = Color.White.copy(alpha = 0.08f),
 )
 
+// As strong as the dark ones: the card goes from white to a clear light blue.
 private val LightGradients = Gradients(
-    background = Brush.linearGradient(listOf(Color(0xFFF3F7FF), Color(0xFFE1EBF8))),
-    card = Brush.linearGradient(listOf(Color.White, Color(0xFFE8F1FC))),
+    background = Brush.linearGradient(listOf(Color(0xFFF3F7FF), Color(0xFFD9E5F4))),
+    card = Brush.linearGradient(listOf(Color.White, Color(0xFFD6E5F7))),
     cardBorder = Color(0xFF07131F).copy(alpha = 0.08f),
 )
 
@@ -107,7 +108,8 @@ private val LightColors = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD6E6FF),
     onPrimaryContainer = WebBackground,
-    secondaryContainer = Color(0xFFD6E6FF),
+    // Darker than the cards' blue end, so the empty part of the slider stays visible.
+    secondaryContainer = Color(0xFFBFD3EC),
     onSecondaryContainer = WebBackground,
     background = WebText,
     onBackground = WebBackground,
