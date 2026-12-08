@@ -87,6 +87,9 @@ fun App(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
+            // Rooms or Radio. Kept here, outside the tabs, so that closing the settings returns to the tab they were
+            // opened from; it also survives turning the phone.
+            var tab by rememberSaveable { mutableStateOf(Tab.Rooms) }
             val scope = rememberCoroutineScope()
 
             val appLock = viewModel { AppLock() }
@@ -172,6 +175,8 @@ fun App(
                             onServerChange = { changed -> scope.launch { settings.setServer(changed) } },
                             roomOrder = current.roomOrder,
                             onRoomOrderChange = { keys -> scope.launch { settings.setRoomOrder(keys) } },
+                            tab = tab,
+                            onTabChange = { tab = it },
                             onOpenSettings = { settingsOpen = true },
                         )
                     }
@@ -191,6 +196,8 @@ private fun ConnectedRooms(
     onServerChange: (Server) -> Unit,
     roomOrder: List<String>,
     onRoomOrderChange: (List<String>) -> Unit,
+    tab: Tab,
+    onTabChange: (Tab) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     // The key gives every Pi its own view model, so rooms of another one never show up.
@@ -243,9 +250,8 @@ private fun ConnectedRooms(
         )
     }
 
-    // Rooms and Radio share the bottom bar; which one shows survives turning the phone.
-    var tab by rememberSaveable { mutableStateOf(Tab.Rooms) }
-    val bottomBar = @Composable { MainTabs(tab, onSelect = { tab = it }) }
+    // Rooms and Radio share the tabs at the bottom.
+    val bottomBar = @Composable { MainTabs(tab, onSelect = onTabChange) }
     if (tab == Tab.Radio) {
         val radio = viewModel(key = "radio ${server.url} ${server.ca?.fingerprint}") { RadioViewModel(RoomsApi(server)) }
         val radioState by radio.state.collectAsStateWithLifecycle()

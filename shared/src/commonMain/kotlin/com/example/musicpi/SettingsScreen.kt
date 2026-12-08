@@ -150,7 +150,7 @@ fun SettingsScreen(
                         IconButton(onClick = onBack) {
                             Icon(
                                 painterResource(Res.drawable.arrow_back),
-                                contentDescription = if (current == null) "Back to the welcome screen" else "Back to the rooms",
+                                contentDescription = if (current == null) "Back to the welcome screen" else "Back",
                             )
                         }
                     }
