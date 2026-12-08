@@ -23,25 +23,29 @@ sealed interface ConnectResult {
 
 /**
  * Tries to connect to [url]. A CA the user confirmed before is kept, and a new one is never trusted here:
- * that is up to the user.
+ * that is up to the user. The confirmed CA belongs to the Pi, not to one address, so it is tried at any
+ * address: only that Pi has a certificate it issued.
  */
 suspend fun connect(url: String, saved: Server?): ConnectResult {
-    val trustedCa = saved?.ca?.takeIf { saved.url == url }
+    val trustedCa = saved?.ca
     val known = Server(url, trustedCa)
-    if (answers(known)) return ConnectResult.Connected(known)
-    if (trustedCa != null && answers(Server(url))) return ConnectResult.Connected(Server(url))
+    answer(known)?.let { return ConnectResult.Connected(known.copy(installationId = it.installationId)) }
+    if (trustedCa != null) {
+        answer(Server(url))?.let { return ConnectResult.Connected(Server(url, installationId = it.installationId)) }
+    }
 
     val ca = downloadCa(url) ?: return ConnectResult.Unreachable
-    val server = Server(url, ca)
     // Asking makes sense only if trusting this CA is all that is missing.
-    if (ca == trustedCa || !answers(server)) return ConnectResult.Unreachable
-    return ConnectResult.ConfirmCa(server, ca, replacesTrustedCa = trustedCa != null)
+    if (ca == trustedCa) return ConnectResult.Unreachable
+    val rooms = answer(Server(url, ca)) ?: return ConnectResult.Unreachable
+    return ConnectResult.ConfirmCa(Server(url, ca, rooms.installationId), ca, replacesTrustedCa = trustedCa != null)
 }
 
-private suspend fun answers(server: Server): Boolean {
+/** The Pi's answer through [server]'s trust, or null when it does not answer or is not trusted. */
+internal suspend fun answer(server: Server): Rooms? {
     val api = RoomsApi(server)
     try {
-        return orNull { api.rooms() } != null
+        return orNull { api.rooms() }
     } finally {
         api.close()
     }

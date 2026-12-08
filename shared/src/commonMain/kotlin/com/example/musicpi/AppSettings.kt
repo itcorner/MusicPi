@@ -15,7 +15,9 @@ import okio.Path.Companion.toPath
 class AppSettings internal constructor(private val store: DataStore<Preferences>) {
     /** The Pi to connect to, or null before the first setup. */
     val server: Flow<Server?> = store.data.map { saved ->
-        saved[SERVER_URL]?.let { url -> Server(url, saved[SERVER_CA]?.decodeBase64()?.let(::CaCertificate)) }
+        saved[SERVER_URL]?.let { url ->
+            Server(url, saved[SERVER_CA]?.decodeBase64()?.let(::CaCertificate), saved[SERVER_ID])
+        }
     }
 
     /** Saves the address together with its CA, so one is never used with the other's. */
@@ -23,6 +25,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { saved ->
             saved[SERVER_URL] = server.url
             if (server.ca == null) saved.remove(SERVER_CA) else saved[SERVER_CA] = server.ca.der.base64()
+            if (server.installationId == null) saved.remove(SERVER_ID) else saved[SERVER_ID] = server.installationId
         }
     }
 
@@ -58,6 +61,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     private companion object {
         val SERVER_URL = stringPreferencesKey("server_url")
         val SERVER_CA = stringPreferencesKey("server_ca")
+        val SERVER_ID = stringPreferencesKey("server_installation_id")
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val THEME = stringPreferencesKey("theme")
         val ROOM_ORDER = stringPreferencesKey("room_order")

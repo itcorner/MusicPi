@@ -8,13 +8,18 @@ data class FoundServer(
     val name: String,
     /** Addresses to try in this order: the Pi's name, then its IP address for phones that cannot look up `.local` names. */
     val urls: List<String>,
+    /** The installation ID the Pi announces (TXT `id`), or null for a Pi that announces none. Only a hint. */
+    val installationId: String? = null,
 )
 
 /** Builds the entry from what was announced, or null if it contains no usable address. */
-internal fun foundServer(name: String, announcedUrl: String?, ipAddress: String?, port: Int): FoundServer? {
+internal fun foundServer(name: String, announcedUrl: String?, ipAddress: String?, port: Int, announcedId: String? = null): FoundServer? {
     val urls = listOfNotNull(
         announcedUrl?.let(::toServerUrl)?.takeIf { it.startsWith("https://") },
         ipAddress?.let { toServerUrl("https://$it:$port") },
     ).distinct()
-    return if (urls.isEmpty()) null else FoundServer(name, urls)
+    return if (urls.isEmpty()) null else FoundServer(name, urls, announcedId?.takeIf(::isInstallationId))
 }
+
+/** 32 lowercase hexadecimal characters, as the Pi writes its installation ID. */
+internal fun isInstallationId(value: String): Boolean = value.length == 32 && value.all { it in '0'..'9' || it in 'a'..'f' }

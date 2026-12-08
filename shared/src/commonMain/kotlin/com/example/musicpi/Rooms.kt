@@ -13,6 +13,8 @@ data class Rooms(
     /** Counts up with every change; starts again when [epoch] changes, which is when the server restarts. */
     val revision: Int = 0,
     val epoch: String = "",
+    /** Which installation answered; null for a Pi without this field (older software) or without an updater. */
+    @SerialName("installation_id") val installationId: String? = null,
 )
 
 /** Whether the Pi can talk to the Russound controller. */

@@ -44,4 +44,13 @@ class ServerTest {
         assertEquals(listOf("https://192.168.1.5"), urls("http://musicpi.local", "192.168.1.5"), "never unencrypted")
         assertNull(urls(null, null))
     }
+
+    @Test
+    fun keepsOnlyAValidAnnouncedId() {
+        val id = "0123456789abcdef0123456789abcdef"
+        assertEquals(id, foundServer("musicpi", "https://musicpi.local", null, 443, announcedId = id)?.installationId)
+        for (bad in listOf(null, "", "XYZ", id.uppercase(), id + "0")) {
+            assertNull(foundServer("musicpi", "https://musicpi.local", null, 443, announcedId = bad)?.installationId, bad)
+        }
+    }
 }

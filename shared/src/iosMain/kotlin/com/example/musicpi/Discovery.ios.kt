@@ -26,7 +26,8 @@ fun discoverServers(): Flow<List<FoundServer>> = callbackFlow {
         override fun netServiceDidResolveAddress(sender: NSNetService) {
             val records = sender.TXTRecordData()?.let { NSNetService.dictionaryFromTXTRecordData(it) }
             // iOS always looks up .local names, so the IP address is not needed.
-            val server = foundServer(sender.name, (records?.get("url") as? NSData)?.text(), ipAddress = null, port = 0)
+            val server = foundServer(sender.name, (records?.get("url") as? NSData)?.text(), ipAddress = null, port = 0,
+                announcedId = (records?.get("id") as? NSData)?.text())
             if (server != null) {
                 found[sender.name] = server
                 trySend(found.values.toList())

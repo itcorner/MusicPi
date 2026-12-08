@@ -62,6 +62,7 @@ private suspend fun NsdManager.resolve(service: NsdServiceInfo): FoundServer? = 
                     announcedUrl = resolved.attributes["url"]?.decodeToString(),
                     ipAddress = (resolved.host as? Inet4Address)?.hostAddress,
                     port = resolved.port,
+                    announcedId = resolved.attributes["id"]?.decodeToString(),
                 ),
             )
         }

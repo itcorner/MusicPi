@@ -61,6 +61,8 @@ fun RoomsScreen(
     onVolumeChange: (Zone, Int) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The Pi did not answer and is being looked for at another address. */
+    searching: Boolean = false,
 ) {
     // Saveable, so that turning the phone keeps the user in the middle of arranging.
     var arranging by rememberSaveable { mutableStateOf(false) }
@@ -93,7 +95,7 @@ fun RoomsScreen(
         if (arranging) {
             ArrangeList(zones, onOrderChange, Modifier.padding(barPadding))
         } else {
-            RoomList(state, zones, onPowerChange, onSourceChange, onVolumeChange, Modifier.padding(barPadding))
+            RoomList(state, zones, searching, onPowerChange, onSourceChange, onVolumeChange, Modifier.padding(barPadding))
         }
     }
 }
@@ -102,12 +104,13 @@ fun RoomsScreen(
 private fun RoomList(
     state: RoomsUiState,
     zones: List<Zone>,
+    searching: Boolean,
     onPowerChange: (Zone, Boolean) -> Unit,
     onSourceChange: (Zone, Int) -> Unit,
     onVolumeChange: (Zone, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val problem = problemText(state)
+    val problem = problemText(state, searching)
     if (state.rooms == null && problem == null) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -232,7 +235,8 @@ private fun ReorderableCollectionItemScope.ArrangeRow(
 }
 
 /** The most important problem to show, or null when everything works. */
-internal fun problemText(state: RoomsUiState): String? = when {
+internal fun problemText(state: RoomsUiState, searching: Boolean = false): String? = when {
+    !state.serverReachable && searching -> "The Pi does not answer. Looking for it on the network…"
     !state.serverReachable -> "The Pi cannot be reached. Trying again…"
     state.rooms?.configRequired == true -> "Set up your rooms in the web interface first."
     state.rooms?.controllerStatus?.connected == false -> "The Russound controller does not answer."

@@ -9,6 +9,11 @@ data class Server(
     val url: String,
     /** The Pi's own certificate authority, once the user has confirmed it; null to trust what the phone trusts. */
     val ca: CaCertificate? = null,
+    /**
+     * Which installation this is (`installation_id` of the Pi), once known. It finds the Pi again at another
+     * address; trust still comes only from [ca].
+     */
+    val installationId: String? = null,
 ) {
     val trust: Trust get() = if (ca == null) Trust.System else Trust.Only(ca)
 }

@@ -3,8 +3,11 @@ package com.example.musicpi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +33,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -119,6 +124,8 @@ fun App(
                     } else {
                         ConnectedRooms(
                             server = server,
+                            discovery = discovery,
+                            onServerChange = { changed -> scope.launch { settings.setServer(changed) } },
                             roomOrder = current.roomOrder,
                             onRoomOrderChange = { keys -> scope.launch { settings.setRoomOrder(keys) } },
                             onOpenSettings = { settingsOpen = true },
@@ -136,6 +143,8 @@ fun App(
 @Composable
 private fun ConnectedRooms(
     server: Server,
+    discovery: Flow<List<FoundServer>>,
+    onServerChange: (Server) -> Unit,
     roomOrder: List<String>,
     onRoomOrderChange: (List<String>) -> Unit,
     onOpenSettings: () -> Unit,
@@ -150,14 +159,73 @@ private fun ConnectedRooms(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.followServer() }
     }
 
+    // The Pi tells which installation it is; remembered, it finds the Pi again at another address.
+    val answeredId = state.rooms?.installationId
+    LaunchedEffect(answeredId) {
+        if (answeredId != null && answeredId != server.installationId) onServerChange(server.copy(installationId = answeredId))
+    }
+
+    // When the Pi stops answering for a while, it is looked for on the network: at another address it is switched
+    // to without asking if its certificate comes from the CA the user confirmed; a reinstalled Pi is asked about.
+    var searching by remember { mutableStateOf(false) }
+    var reinstalled by remember { mutableStateOf<FindResult.Reinstalled?>(null) }
+    var declined by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.serverReachable, server, lifecycleOwner) {
+        searching = false
+        if (state.serverReachable) return@LaunchedEffect
+        delay(SEARCH_AFTER_MS)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            searching = true
+            discovery.collectLatest { found ->
+                when (val result = findAgain(server, found)) {
+                    is FindResult.Moved -> if (result.server.url != server.url) onServerChange(result.server)
+                    is FindResult.Reinstalled -> if (reinstalled == null && declined != result.ca.fingerprint) reinstalled = result
+                    FindResult.NotFound -> Unit
+                }
+            }
+        }
+    }
+    reinstalled?.let { found ->
+        ReinstalledDialog(
+            found = found,
+            onTrust = {
+                reinstalled = null
+                onServerChange(found.server)
+            },
+            onDecline = {
+                declined = found.ca.fingerprint
+                reinstalled = null
+            },
+        )
+    }
+
     RoomsScreen(
         state = state,
+        searching = searching,
         order = roomOrder,
         onOrderChange = onRoomOrderChange,
         onPowerChange = viewModel::setPower,
         onSourceChange = viewModel::setSource,
         onVolumeChange = viewModel::setVolume,
         onOpenSettings = onOpenSettings,
+    )
+}
+
+/** The Pi announces the saved identity, but with a new certificate: the user compares the fingerprint first. */
+@Composable
+private fun ReinstalledDialog(found: FindResult.Reinstalled, onTrust: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDecline,
+        title = { Text("Your Pi was set up again") },
+        text = {
+            Text(
+                "${found.name} now has a new certificate. That happens after it was restored from a backup onto a new " +
+                    "SD card. Compare this fingerprint with the one on the Pi's trust page " +
+                    "(${found.server.url.replace("https://", "http://")}/ca/) before you trust it:\n\n${found.ca.fingerprint}",
+            )
+        },
+        confirmButton = { TextButton(onClick = onTrust) { Text("Trust the new certificate") } },
+        dismissButton = { TextButton(onClick = onDecline) { Text("Not now") } },
     )
 }
 
@@ -170,3 +238,6 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
         }
     }
 }
+
+/** How long the Pi may not answer before it is looked for at another address. */
+private const val SEARCH_AFTER_MS = 10_000L

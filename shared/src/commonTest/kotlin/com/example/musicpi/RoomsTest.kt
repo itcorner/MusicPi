@@ -54,4 +54,13 @@ class RoomsTest {
         assertEquals("Could not change Kitchen.", problemText(state))
         assertEquals("The Pi cannot be reached. Trying again…", problemText(state.copy(serverReachable = false)))
     }
+
+    @Test
+    fun readsTheInstallationIdWhenThePiSendsIt() {
+        val json = Json { ignoreUnknownKeys = true }
+        assertEquals("0123456789abcdef0123456789abcdef",
+            json.decodeFromString<Rooms>("""{"installation_id":"0123456789abcdef0123456789abcdef"}""").installationId)
+        assertEquals(null, json.decodeFromString<Rooms>("""{"installation_id":null}""").installationId)
+        assertEquals(null, json.decodeFromString<Rooms>("""{}""").installationId, "older Pi software")
+    }
 }
