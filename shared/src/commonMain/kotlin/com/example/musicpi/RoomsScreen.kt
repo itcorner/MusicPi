@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -97,7 +98,12 @@ fun RoomsScreen(
                         } else {
                             // Like the web page's System off; dimmed when every room is off already.
                             IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
-                                Icon(painterResource(Res.drawable.icon_power), contentDescription = "Switch all rooms off")
+                                // Red while a room is on, so it is clear what it does; grey and dimmed when all are off.
+                            Icon(
+                                painterResource(Res.drawable.icon_power),
+                                contentDescription = "Switch all rooms off",
+                                tint = if (roomsOn.isNotEmpty()) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                            )
                             }
                             // One room has nothing to arrange.
                             if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text("Arrange") }

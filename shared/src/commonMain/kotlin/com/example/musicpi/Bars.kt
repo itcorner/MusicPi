@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -43,6 +46,7 @@ private val FADE_BELOW_TITLE = 16.dp
  * A switch that also reacts to sliding: a finger moving right switches it on, moving left switches it off, as on
  * an iPhone. Tapping works as usual. [onSwipe] is for switches whose taps are handled by the row around them.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeSwitch(
     checked: Boolean,
@@ -53,6 +57,8 @@ fun SwipeSwitch(
 ) {
     val current by rememberUpdatedState(checked)
     val swipe by rememberUpdatedState(onSwipe)
+    // No ripple around the knob: it is foreign on an iPhone, and after a slide it could stay visible for a moment.
+    CompositionLocalProvider(LocalRippleConfiguration provides null) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -76,6 +82,7 @@ fun SwipeSwitch(
             }
         },
     )
+    }
 }
 
 private val SWIPE_THRESHOLD = 8.dp
