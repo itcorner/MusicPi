@@ -77,8 +77,8 @@ class RoomsApi(server: Server) {
     suspend fun playback(): Playback = client.get("$serverUrl/api/playback").body()
 
     /** TuneIn stations for [query] (2 to 80 characters), found by the Pi. */
-    suspend fun searchStations(query: String): List<Station> =
-        client.get("$serverUrl/api/playback/catalogs/tunein/search") { parameter("q", query) }.body<StationSearch>().stations
+    suspend fun searchStations(query: String): List<FoundStation> =
+        client.get("$serverUrl/api/playback/catalogs/tunein/search") { parameter("q", query) }.body<StationSearch>().choosable
 
     /**
      * Sends [command] for [output] with the revisions it was shown with, so the Pi refuses it (409) if something
@@ -93,8 +93,8 @@ class RoomsApi(server: Server) {
             when (command) {
                 is RadioCommand.Favorite -> put("key", command.station.key)
                 is RadioCommand.TuneIn -> {
-                    put("station_id", command.station.stationId)
-                    put("station_name", command.station.name)
+                    put("station_id", command.stationId)
+                    put("station_name", command.name)
                 }
                 else -> Unit
             }

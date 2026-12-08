@@ -54,6 +54,40 @@ class PlaybackTest {
     @Test
     fun commandsNameTheActionsOfThePlaybackApi() {
         assertEquals(listOf("play", "stop", "select_favorite", "set_tunein_station"),
-            listOf(RadioCommand.Play, RadioCommand.Stop, RadioCommand.Favorite(Station()), RadioCommand.TuneIn(Station())).map { it.action })
+            listOf(RadioCommand.Play, RadioCommand.Stop, RadioCommand.Favorite(Station()), RadioCommand.TuneIn("s8007", "Ö3")).map { it.action })
+    }
+
+    // A trimmed answer of the dev Pi's GET /api/playback/catalogs/tunein/search?q=radio%20wien on 2026-12-08: the
+    // station ID is "id" here, not "station_id" as in favorites. Reading it as station_id crashed the app, because every
+    // result then had the same list key.
+    private val found = Json { ignoreUnknownKeys = true }.decodeFromString<StationSearch>("""
+        {"api_version": 1, "provider": "tunein", "stations": [
+         {"bitrate_kbps": 128, "description": "Radio Wien ( Professionell).", "formats": "mp3", "id": "s359238", "name": "Radio Wien"},
+         {"bitrate_kbps": 192, "description": "Radio Wien Chor", "formats": "mp3", "id": "s44255", "name": "ORF Radio Wien"},
+         {"bitrate_kbps": 192, "description": "again", "formats": "mp3", "id": "s44255", "name": "ORF Radio Wien"},
+         {"name": "Without an ID"}]}
+    """)
+
+    @Test
+    fun readsTuneInSearchResults() {
+        assertEquals(listOf("s359238", "s44255"), found.choosable.map { it.id }, "each station once, only those with an ID")
+        assertEquals("Radio Wien ( Professionell). · MP3 · 128\u00A0kbps", found.choosable[0].details)
+        assertEquals("AAC/\u2060MP3", FoundStation(id = "s1", formats = "aac,mp3").details)
+        assertEquals(null, FoundStation(id = "s1", name = "x").details)
+    }
+
+    @Test
+    fun onlyTuneInIdsHaveALogo() {
+        assertEquals("s8007", tuneInLogoId("s8007"))
+        assertEquals(null, tuneInLogoId("radio886"))
+        assertEquals(null, tuneInLogoId("s1/../x"))
+        assertEquals(null, tuneInLogoId(null))
+    }
+
+    @Test
+    fun initialsForStationsWithoutALogo() {
+        assertEquals("OH", initials("ORF Hitradio Ö3"))
+        assertEquals("R", initials("Radio"))
+        assertEquals("♪", initials(" "))
     }
 }

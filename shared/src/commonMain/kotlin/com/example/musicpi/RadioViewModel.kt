@@ -94,7 +94,7 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
     }
 
     /** Stations on TuneIn, or an explanation why there are none. */
-    suspend fun search(query: String): Result<List<Station>> = try {
+    suspend fun search(query: String): Result<List<FoundStation>> = try {
         Result.success(api.searchStations(query.trim()))
     } catch (e: CancellationException) {
         throw e

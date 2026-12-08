@@ -38,15 +38,35 @@ data class PlaybackSnapshot(
 @Serializable
 data class Favorites(val stations: List<Station> = emptyList())
 
-/** A radio station: a favorite (with [key]) or a TuneIn search result (with [stationId]). */
+/** A favorite station of the agent: chosen by [key]; TuneIn favorites also carry their [stationId]. */
 @Serializable
 data class Station(
     val key: String? = null,
     val name: String = "",
     @SerialName("station_id") val stationId: String? = null,
-    /** Only for search results: for example the genre or city. */
-    val description: String? = null,
 )
+
+/**
+ * A TuneIn search result. Unlike favorites, the Pi names its station ID `id` here
+ * (`GET /api/playback/catalogs/tunein/search`).
+ */
+@Serializable
+data class FoundStation(
+    val id: String = "",
+    val name: String = "",
+    /** For example what is on now, the genre or the city. */
+    val description: String? = null,
+    val formats: String? = null,
+    @SerialName("bitrate_kbps") val bitrateKbps: Int? = null,
+) {
+    /** What the result list shows below the name, or null. */
+    val details: String?
+        get() = listOfNotNull(
+            description?.takeIf { it.isNotBlank() },
+            formats?.takeIf { it.isNotBlank() }?.uppercase()?.replace(",", "/\u2060"), // "MP3/AAC", kept on one line
+            bitrateKbps?.let { "$it\u00A0kbps" }, // Never "128" at the end of one line and "kbps" on the next.
+        ).joinToString(" · ").ifEmpty { null }
+}
 
 @Serializable
 data class PlaybackOutput(
@@ -85,6 +105,8 @@ data class Control(@SerialName("desired_state") val desiredState: String? = null
 data class RadioOutput(val agent: PlaybackAgent, val snapshot: PlaybackSnapshot, val output: PlaybackOutput) {
     val key: String get() = "${agent.agentId}/${output.id}"
     val station: String? get() = output.selection?.stationName ?: output.selection?.label
+    /** The TuneIn ID of the station chosen now, for its logo, or null. */
+    val stationId: String? get() = output.selection?.stationId
     val playing: Boolean get() = output.playback?.value?.state == "play"
     val title: String? get() = output.playback?.value?.nowPlaying?.title?.takeIf { it.isNotBlank() }
     val favorites: List<Station> get() = snapshot.favorites?.stations.orEmpty()
@@ -99,7 +121,7 @@ sealed interface RadioCommand {
     data object Play : RadioCommand { override val action = "play" }
     data object Stop : RadioCommand { override val action = "stop" }
     data class Favorite(val station: Station) : RadioCommand { override val action = "select_favorite" }
-    data class TuneIn(val station: Station) : RadioCommand { override val action = "set_tunein_station" }
+    data class TuneIn(val stationId: String, val name: String) : RadioCommand { override val action = "set_tunein_station" }
 }
 
 @Serializable
@@ -109,7 +131,13 @@ data class OperationAnswer(val operation: Operation? = null)
 data class Operation(val id: String = "", val status: String = "")
 
 @Serializable
-data class StationSearch(val stations: List<Station> = emptyList())
+data class StationSearch(val stations: List<FoundStation> = emptyList()) {
+    /** The stations that can be chosen: with an ID, each once (the list is keyed by it). */
+    val choosable: List<FoundStation> get() = stations.filter { it.id.isNotBlank() }.distinctBy { it.id }
+}
+
+/** A TuneIn station ID as the logo addresses accept it, such as `s8007`; anything else has no logo. */
+fun tuneInLogoId(stationId: String?): String? = stationId?.takeIf { Regex("s[0-9]{1,12}").matches(it) }
 
 /** Operation states after which nothing changes any more. */
 internal val finishedStates = setOf("applied", "failed", "expired", "superseded", "outcome_unknown")
