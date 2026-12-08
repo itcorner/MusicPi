@@ -106,11 +106,13 @@ fun RadioScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { ScreenTitle("Radio") },
-                actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
-            )
+            FadingTopBar {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    title = { ScreenTitle("Radio") },
+                    actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+                )
+            }
         },
         bottomBar = bottomBar,
     ) { padding ->
@@ -119,7 +121,7 @@ fun RadioScreen(
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.belowTopBar(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = listPadding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

@@ -33,7 +33,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -142,24 +141,29 @@ fun SettingsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { ScreenTitle(if (current == null) "Connect to your Pi" else "Settings") },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painterResource(Res.drawable.arrow_back),
-                                contentDescription = if (current == null) "Back to the welcome screen" else "Back",
-                            )
+            FadingTopBar {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    title = { ScreenTitle(if (current == null) "Connect to your Pi" else "Settings") },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    painterResource(Res.drawable.arrow_back),
+                                    contentDescription = if (current == null) "Back to the welcome screen" else "Back",
+                                )
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { barPadding ->
         Column(
-            modifier = Modifier.padding(barPadding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            // Scrolls on under the fading title bar: the bars' space is padding inside the scrolling column.
+            modifier = Modifier.imePadding().verticalScroll(rememberScrollState())
+                .padding(top = barPadding.calculateTopPadding(), bottom = barPadding.calculateBottomPadding())
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             if (current != null) {
@@ -363,7 +367,7 @@ private fun AppLockSwitch(on: Boolean, available: Boolean, onChange: (Boolean) -
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = on, onCheckedChange = null, enabled = enabled)
+        SwipeSwitch(checked = on, onCheckedChange = null, enabled = enabled, onSwipe = onChange)
     }
 }
 

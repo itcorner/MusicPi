@@ -51,6 +51,8 @@ class Gradients(
     val cardBorder: Color,
     /** The background's colour at the bottom of the screen, which content fades into behind the tabs. */
     val bottom: Color,
+    /** The background's colour at the top, which content fades into behind the title bar. */
+    val top: Color,
 )
 
 val LocalGradients = staticCompositionLocalOf { LightGradients }
@@ -61,6 +63,7 @@ private val DarkGradients = Gradients(
     card = Brush.linearGradient(listOf(Color(0xE607131F), Color(0xF2183653))), // .zone-card
     cardBorder = Color.White.copy(alpha = 0.08f),
     bottom = Color(0xFF0C1B2A),
+    top = Color(0xFF09161F),
 )
 
 // Gentler than the dark ones: on a light screen the same strength looks heavy.
@@ -69,6 +72,7 @@ private val LightGradients = Gradients(
     card = Brush.linearGradient(listOf(Color.White, Color(0xFFE4EEFB))),
     cardBorder = Color(0xFF07131F).copy(alpha = 0.08f),
     bottom = Color(0xFFE6EEF9),
+    top = Color(0xFFF1F6FE),
 )
 
 // The web UI's names, from its :root block.

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,7 +51,7 @@ fun ZoneCard(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = zone.power, onCheckedChange = onPowerChange)
+                SwipeSwitch(checked = zone.power, onCheckedChange = onPowerChange)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Source:")

@@ -87,23 +87,25 @@ fun RoomsScreen(
         // No tabs while arranging: Done or Back ends it first.
         bottomBar = { if (!arranging) bottomBar() },
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { ScreenTitle(if (arranging) "Arrange rooms" else "Rooms") },
-                actions = {
-                    if (arranging) {
-                        TextButton(onClick = { arranging = false }) { Text("Done") }
-                    } else {
-                        // Like the web page's System off; dimmed when every room is off already.
-                        IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
-                            Icon(painterResource(Res.drawable.icon_power), contentDescription = "Switch all rooms off")
+            FadingTopBar {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                    title = { ScreenTitle(if (arranging) "Arrange rooms" else "Rooms") },
+                    actions = {
+                        if (arranging) {
+                            TextButton(onClick = { arranging = false }) { Text("Done") }
+                        } else {
+                            // Like the web page's System off; dimmed when every room is off already.
+                            IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
+                                Icon(painterResource(Res.drawable.icon_power), contentDescription = "Switch all rooms off")
+                            }
+                            // One room has nothing to arrange.
+                            if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text("Arrange") }
+                            TextButton(onClick = onOpenSettings) { Text("Settings") }
                         }
-                        // One room has nothing to arrange.
-                        if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text("Arrange") }
-                        TextButton(onClick = onOpenSettings) { Text("Settings") }
-                    }
-                },
-            )
+                    },
+                )
+            }
         },
     ) { barPadding ->
         if (arranging) {
@@ -151,7 +153,7 @@ private fun RoomList(
         return
     }
     LazyColumn(
-        modifier = Modifier.belowTopBar(bars).fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = listPadding(bars),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -337,12 +337,12 @@ private fun TabItem(label: String, icon: DrawableResource, selected: Boolean, on
     }
 }
 
-/** The padding of a list on a screen with the floating tabs: its end stays reachable above them. */
+/**
+ * The padding of a list that scrolls on under the fading title bar and the floating tabs: it starts below the title
+ * and its end stays reachable above the tabs.
+ */
 internal fun listPadding(bars: PaddingValues) =
-    PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bars.calculateBottomPadding() + 16.dp)
-
-/** Keeps only the top bar's space free, so the content can scroll on under the floating tabs. */
-internal fun Modifier.belowTopBar(bars: PaddingValues) = padding(top = bars.calculateTopPadding())
+    PaddingValues(start = 16.dp, end = 16.dp, top = bars.calculateTopPadding(), bottom = bars.calculateBottomPadding() + 16.dp)
 
 /** The Pi announces the saved identity, but with a new certificate: the user compares the fingerprint first. */
 @Composable
