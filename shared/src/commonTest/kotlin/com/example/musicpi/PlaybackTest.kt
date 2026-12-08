@@ -11,8 +11,10 @@ class PlaybackTest {
         {"agents": [{"agent_id": "musicpi-rc", "status": "ok", "write_operations": ["play", "pause", "stop", "set_gain",
          "set_tunein_station", "select_favorite", "add_favorite", "remove_favorite", "move_favorite"],
          "snapshot": {"config_revision": "e02fe3bd", "stale": false,
-          "favorites": {"stations": [{"key": "tunein:s25744", "name": "Radio 88.6", "station_id": "s25744", "type": "tunein"},
-                                     {"key": "tunein:s8007", "name": "ORF Hitradio Ö3", "station_id": "s8007", "type": "tunein"}]},
+          "favorites": {"config_revision": "fc0nf1g", "control_revision": "c0ntr0l",
+                        "stations": [{"key": "tunein:s25744", "name": "Radio 88.6", "station_id": "s25744", "type": "tunein"},
+                                     {"key": "tunein:s8007", "name": "ORF Hitradio Ö3", "station_id": "s8007", "type": "tunein"},
+                                     {"key": "radio886", "name": "Radio 88.6 (stream)", "station_id": null, "type": "url"}]},
           "outputs": [{"id": "stereo_centerlfe", "label": "Stereo CenterLFE",
             "selection": {"key": "tunein:s8007", "label": "ORF Hitradio Ö3", "provider": "tunein",
                           "source": "https://orf-live.ors-shoutcast.at/...", "station_id": "s8007", "station_name": "ORF Hitradio Ö3"},
@@ -37,7 +39,7 @@ class PlaybackTest {
         assertEquals("Bruno Mars - Locked out of Heaven", first.title)
         assertTrue(first.playing)
         assertTrue(first.canSearch)
-        assertEquals(listOf("Radio 88.6", "ORF Hitradio Ö3"), first.favorites.map { it.name })
+        assertEquals(listOf("Radio 88.6", "ORF Hitradio Ö3", "Radio 88.6 (stream)"), first.favorites.map { it.name })
         assertEquals("e02fe3bd", first.snapshot.configRevision)
         assertEquals("74f7ac1d", first.output.controlRevision)
     }
@@ -106,5 +108,37 @@ class PlaybackTest {
         assertTrue((0..2).all { bar -> levels.map { it[bar] }.toSet().size > 50 }, "each bar moves")
         val steps = levels.zipWithNext { a, b -> (0..2).maxOf { kotlin.math.abs(a[it] - b[it]) } }
         assertTrue(steps.max() < 0.25f, "no jumps between two frames")
+    }
+
+    @Test
+    fun readsTheFavoritesAndTheirRevisions() {
+        val output = playback.outputs[0]
+        assertEquals(setOf("tunein:s25744", "tunein:s8007", "radio886"), output.favoriteKeys)
+        assertEquals("fc0nf1g", output.snapshot.favorites?.configRevision)
+        assertEquals("c0ntr0l", output.snapshot.favorites?.controlRevision)
+        assertEquals("url", output.favorites.last().type, "a configured stream, which the app cannot add back")
+        assertEquals(false, output.favoritesFull)
+        val full = output.copy(snapshot = output.snapshot.copy(
+            favorites = Favorites(stations = List(MAX_FAVORITES) { Station(key = "tunein:s$it") }),
+        ))
+        assertTrue(full.favoritesFull)
+    }
+
+    @Test
+    fun favoriteEditsNameTheActionsAndKeysOfThePlaybackApi() {
+        assertEquals("add_favorite" to "tunein:s8235", FavoriteEdit.Add("s8235", "FM4").let { it.action to it.key })
+        assertEquals("remove_favorite" to "radio886", FavoriteEdit.Remove("radio886").let { it.action to it.key })
+    }
+
+    @Test
+    fun theStarShowsAChangeOnItsWayAtOnce() {
+        val output = playback.outputs[0]
+        val quiet = RadioUiState(playback = playback)
+        assertTrue(quiet.isFavorite(output, "tunein:s8007"))
+        assertEquals(false, quiet.isFavorite(output, "tunein:s8235"))
+        assertEquals(false, quiet.isFavorite(output, null))
+        val changing = quiet.copy(favoriteChanges = mapOf("tunein:s8235" to true, "tunein:s8007" to false))
+        assertTrue(changing.isFavorite(output, "tunein:s8235"), "being added")
+        assertEquals(false, changing.isFavorite(output, "tunein:s8007"), "being removed")
     }
 }

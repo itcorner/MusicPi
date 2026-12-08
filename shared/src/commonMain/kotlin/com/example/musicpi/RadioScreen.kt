@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +32,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +66,8 @@ import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.icon_close
 import musicpi.shared.generated.resources.icon_play
 import musicpi.shared.generated.resources.icon_search
+import musicpi.shared.generated.resources.icon_star
+import musicpi.shared.generated.resources.icon_star_border
 import musicpi.shared.generated.resources.nav_radio
 import org.jetbrains.compose.resources.painterResource
 
@@ -73,6 +77,7 @@ import org.jetbrains.compose.resources.painterResource
 fun RadioScreen(
     state: RadioUiState,
     onCommand: (RadioOutput, RadioCommand) -> Unit,
+    onFavorite: (RadioOutput, FavoriteEdit) -> Unit,
     search: suspend (String) -> Result<List<FoundStation>>,
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
@@ -124,6 +129,9 @@ fun RadioScreen(
     if (choosing != null) {
         StationSheet(
             output = choosing,
+            isFavorite = { key -> state.isFavorite(choosing, key) },
+            changingFavorite = { key -> key in state.favoriteChanges },
+            onFavorite = { edit -> onFavorite(choosing, edit) },
             search = search,
             onChoose = { command ->
                 choosingFor = null
@@ -227,6 +235,9 @@ private fun NoticeCard(text: String, error: Boolean) {
 @Composable
 private fun StationSheet(
     output: RadioOutput,
+    isFavorite: (String?) -> Boolean,
+    changingFavorite: (String) -> Boolean,
+    onFavorite: (FavoriteEdit) -> Unit,
     search: suspend (String) -> Result<List<FoundStation>>,
     onChoose: (RadioCommand) -> Unit,
     onDismiss: () -> Unit,
@@ -237,6 +248,10 @@ private fun StationSheet(
     var problem by remember { mutableStateOf<String?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     val searched = query.trim()
+    // A configured stream cannot be added back from the app: removing one is asked first.
+    var confirmRemove by remember { mutableStateOf<Station?>(null) }
+    val canAdd = output.allows("add_favorite")
+    val canRemove = output.allows("remove_favorite")
 
     LaunchedEffect(searched) {
         problem = null
@@ -286,10 +301,15 @@ private fun StationSheet(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (searched.length < MIN_QUERY) {
-                    item(key = "favorites") { SectionLabel("Favorites") }
+                    item(key = "favorites") {
+                        SectionLabel("Favorites", if (output.favorites.isEmpty()) null else "${output.favorites.size} of $MAX_FAVORITES")
+                    }
                     if (output.favorites.isEmpty()) {
                         item(key = "no-favorites") {
-                            Hint(if (output.canSearch) "No favorites on this Pi yet. Search for a station above." else "No favorites on this Pi yet.")
+                            Hint(
+                            if (output.canSearch && canAdd) "No favorites on this Pi yet. Search for a station and tap its star."
+                            else "No favorites on this Pi yet.",
+                        )
                         }
                     }
                     itemsIndexed(output.favorites, key = { index, station -> "favorite-$index-${station.key}" }) { _, station ->
@@ -299,10 +319,29 @@ private fun StationSheet(
                             stationId = station.stationId,
                             current = station.key != null && station.key == output.output.selection?.key,
                             playing = output.playing,
+                            favorite = station.key?.let { key ->
+                                val starred = isFavorite(key)
+                                FavoriteStar(
+                                    starred = starred,
+                                    // Unstarred, only a TuneIn station can be added back; a configured stream cannot.
+                                    enabled = !changingFavorite(key) &&
+                                        if (starred) canRemove else canAdd && station.stationId != null && station.type == "tunein",
+                                    onToggle = {
+                                        when {
+                                            starred && station.type != "tunein" -> confirmRemove = station
+                                            starred -> onFavorite(FavoriteEdit.Remove(key))
+                                            else -> onFavorite(FavoriteEdit.Add(station.stationId!!, station.name))
+                                        }
+                                    },
+                                )
+                            },
                         ) { onChoose(RadioCommand.Favorite(station)) }
                     }
                 } else {
                     item(key = "results") { SectionLabel("On TuneIn") }
+                    if (canAdd && output.favoritesFull) {
+                        item(key = "full") { Hint("Your $MAX_FAVORITES favorites are full. Remove one to add another.") }
+                    }
                     problem?.let { item(key = "problem") { Hint(it, error = true) } }
                     if (searching && results == null) item(key = "searching") { Hint("Searching\u2026") }
                     if (results?.isEmpty() == true) item(key = "none") { Hint("No station found for \u201c$searched\u201d.") }
@@ -313,13 +352,45 @@ private fun StationSheet(
                             stationId = station.id,
                             current = station.id == output.stationId,
                             playing = output.playing,
+                            favorite = if (!canAdd) null else tuneInKey(station.id).let { key ->
+                                val starred = isFavorite(key)
+                                FavoriteStar(
+                                    starred = starred,
+                                    enabled = !changingFavorite(key) && if (starred) canRemove else !output.favoritesFull,
+                                    onToggle = {
+                                        onFavorite(if (starred) FavoriteEdit.Remove(key) else FavoriteEdit.Add(station.id, station.name))
+                                    },
+                                )
+                            },
                         ) { onChoose(RadioCommand.TuneIn(station.id, station.name)) }
                     }
                 }
             }
         }
     }
+    confirmRemove?.let { station ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text("Remove ${station.name}?") },
+            text = {
+                Text(
+                    "This station comes from the Pi's configuration, not from TuneIn. Once removed, it cannot be added " +
+                        "back from the app.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    station.key?.let { onFavorite(FavoriteEdit.Remove(it)) }
+                    confirmRemove = null
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Keep") } },
+        )
+    }
 }
+
+/** The star of a station row: filled for a favorite. */
+private class FavoriteStar(val starred: Boolean, val enabled: Boolean, val onToggle: () -> Unit)
 
 private const val MIN_QUERY = 2
 private const val SEARCH_DELAY_MS = 450L
@@ -349,14 +420,20 @@ private fun SheetHeader(output: RadioOutput) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 16.dp, bottom = 6.dp, start = 4.dp).semantics { heading() },
-    )
+private fun SectionLabel(text: String, detail: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        detail?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
 }
 
 @Composable
@@ -371,7 +448,15 @@ private fun Hint(text: String, error: Boolean = false) {
 
 /** One station: logo, name and details. Tapping it plays it; the one chosen now is highlighted. */
 @Composable
-private fun StationRow(name: String, details: String?, stationId: String?, current: Boolean, playing: Boolean, onClick: () -> Unit) {
+private fun StationRow(
+    name: String,
+    details: String?,
+    stationId: String?,
+    current: Boolean,
+    playing: Boolean,
+    favorite: FavoriteStar? = null,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
@@ -379,33 +464,61 @@ private fun StationRow(name: String, details: String?, stationId: String?, curre
             .clip(RoundedCornerShape(16.dp))
             .background(if (current) colors.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
             .clickable(onClickLabel = "Play", onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StationLogo(stationId, name, 48.dp)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (current) {
+                Text(
+                    if (playing) "Playing now" else "Chosen, stopped",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary,
+                )
+            }
             details?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (current) {
-            Row(
-                Modifier.clip(CircleShape).background(colors.primary).padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+        favorite?.let { star ->
+            IconToggleButton(
+                checked = star.starred,
+                onCheckedChange = { star.onToggle() },
+                enabled = star.enabled,
+                modifier = Modifier.size(40.dp),
             ) {
-                if (playing) EqualizerBars(colors.onPrimary, 12.dp)
-                Text(if (playing) "Playing" else "Chosen", style = MaterialTheme.typography.labelSmall, color = colors.onPrimary)
+                Icon(
+                    painterResource(if (star.starred) Res.drawable.icon_star else Res.drawable.icon_star_border),
+                    contentDescription = if (star.starred) "Remove $name from the favorites" else "Add $name to the favorites",
+                    tint = when {
+                        !star.enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
+                        star.starred -> FavoriteGold
+                        else -> colors.onSurfaceVariant
+                    },
+                )
             }
-        } else {
-            Icon(
-                painterResource(Res.drawable.icon_play),
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.primary.copy(alpha = 0.12f)).padding(8.dp),
-            )
+        }
+        // The same size in every row, so the stars line up; the current station's is filled.
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(if (current) colors.primary else colors.primary.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (current && playing) {
+                EqualizerBars(colors.onPrimary, 16.dp)
+            } else {
+                Icon(
+                    painterResource(Res.drawable.icon_play),
+                    contentDescription = null,
+                    tint = if (current) colors.onPrimary else colors.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }
+
+/** The favorite star's colour, warm against the app's blues. */
+private val FavoriteGold = Color(0xFFF5B301)

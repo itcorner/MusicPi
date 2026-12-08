@@ -107,6 +107,31 @@ class RoomsApi(server: Server) {
         }.body<OperationAnswer>().operation ?: error("No operation in the answer")
     }
 
+    /**
+     * Adds a favorite to or removes one from [output]'s agent, with the revisions of the favorites list as shown;
+     * the Pi refuses it (409) if the list changed meanwhile. Follow it with [operation].
+     */
+    suspend fun editFavorites(output: RadioOutput, edit: FavoriteEdit, key: String): Operation {
+        val favorites = output.snapshot.favorites
+        val body = buildJsonObject {
+            put("action", edit.action)
+            put("expected_config_revision", favorites?.configRevision ?: output.snapshot.configRevision)
+            put("expected_control_revision", favorites?.controlRevision ?: output.output.controlRevision)
+            put("idempotency_key", key)
+            when (edit) {
+                is FavoriteEdit.Add -> {
+                    put("station_id", edit.stationId)
+                    put("station_name", edit.name.take(120))
+                }
+                is FavoriteEdit.Remove -> put("key", edit.key)
+            }
+        }
+        return client.post("$serverUrl/api/playback/agents/${output.agent.agentId.encodeURLPathPart()}/favorites/operations") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.body<OperationAnswer>().operation ?: error("No operation in the answer")
+    }
+
     suspend fun operation(agentId: String, id: String): Operation =
         client.get("$serverUrl/api/playback/agents/${agentId.encodeURLPathPart()}/operations/${id.encodeURLPathPart()}")
             .body<OperationAnswer>().operation ?: Operation(id, "outcome_unknown")

@@ -254,6 +254,7 @@ private fun ConnectedRooms(
         RadioScreen(
             state = radioState,
             onCommand = radio::send,
+            onFavorite = radio::editFavorite,
             search = radio::search,
             onOpenSettings = onOpenSettings,
             bottomBar = bottomBar,

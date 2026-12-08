@@ -23,7 +23,16 @@ data class RadioUiState(
     val busy: Set<String> = emptySet(),
     /** Why the last command failed, or null. */
     val error: String? = null,
-)
+    /**
+     * Favorites being added (true) or removed (false), by key, until the Pi has done it: the stars show the wanted
+     * state at once.
+     */
+    val favoriteChanges: Map<String, Boolean> = emptyMap(),
+) {
+    /** Whether [key] is a favorite of [output], counting changes on their way. */
+    fun isFavorite(output: RadioOutput, key: String?): Boolean =
+        key != null && (favoriteChanges[key] ?: (key in output.favoriteKeys))
+}
 
 /** Keeps the radio players up to date while the screen is visible and sends what the user chooses. */
 class RadioViewModel(private val api: RoomsApi) : ViewModel() {
@@ -73,7 +82,7 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
         _state.update { it.copy(busy = it.busy + output.key, error = null) }
         viewModelScope.launch {
             try {
-                val status = sendFollowed(output, command)
+                val status = followed(output) { current -> api.send(current, command, newKey()) }
                 if (status != "applied") {
                     _state.update { it.copy(error = "${output.output.label}: the Pi could not do that ($status).") }
                 }
@@ -88,11 +97,35 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
         }
     }
 
-    private suspend fun sendFollowed(shown: RadioOutput, command: RadioCommand): String {
+    /** Adds or removes a favorite of [output]'s agent and follows it until the Pi has done it (or refused it). */
+    fun editFavorite(output: RadioOutput, edit: FavoriteEdit) {
+        if (edit.key in _state.value.favoriteChanges) return
+        _state.update { it.copy(favoriteChanges = it.favoriteChanges + (edit.key to (edit is FavoriteEdit.Add)), error = null) }
+        viewModelScope.launch {
+            try {
+                val status = followed(output) { current -> api.editFavorites(current, edit, newKey()) }
+                if (status != "applied") _state.update { it.copy(error = "Favorites: the Pi could not do that ($status).") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "Favorites: no answer from the Pi. Try again.") }
+            } finally {
+                // The star keeps the wanted state until the new list is there, then shows what the Pi has.
+                refresh()
+                _state.update { it.copy(favoriteChanges = it.favoriteChanges - edit.key) }
+            }
+        }
+    }
+
+    /**
+     * Submits an operation for [shown] and follows it until it is finished. A 409 means something changed since the
+     * screen was drawn: it is tried again with what the Pi has now.
+     */
+    private suspend fun followed(shown: RadioOutput, submit: suspend (RadioOutput) -> Operation): String {
         var output = shown
         repeat(3) { attempt ->
             val operation = try {
-                api.send(output, command, newKey())
+                submit(output)
             } catch (e: ClientRequestException) {
                 // 409: something changed since the screen was drawn. Try again with what the Pi has now.
                 if (e.response.status.value != 409 || attempt == 2) throw e

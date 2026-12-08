@@ -35,8 +35,13 @@ data class PlaybackSnapshot(
     val stale: Boolean = false,
 )
 
+/** The agent's favorites, shared by all its outputs, with the revisions an edit of them must name. */
 @Serializable
-data class Favorites(val stations: List<Station> = emptyList())
+data class Favorites(
+    @SerialName("config_revision") val configRevision: String? = null,
+    @SerialName("control_revision") val controlRevision: String? = null,
+    val stations: List<Station> = emptyList(),
+)
 
 /** A favorite station of the agent: chosen by [key]; TuneIn favorites also carry their [stationId]. */
 @Serializable
@@ -44,6 +49,8 @@ data class Station(
     val key: String? = null,
     val name: String = "",
     @SerialName("station_id") val stationId: String? = null,
+    /** `tunein`, or `url` for a stream from the Pi's configuration, which the app cannot add back once removed. */
+    val type: String? = null,
 )
 
 /**
@@ -111,7 +118,31 @@ data class RadioOutput(val agent: PlaybackAgent, val snapshot: PlaybackSnapshot,
     val title: String? get() = output.playback?.value?.nowPlaying?.title?.takeIf { it.isNotBlank() }
     val favorites: List<Station> get() = snapshot.favorites?.stations.orEmpty()
     val canSearch: Boolean get() = "set_tunein_station" in agent.writeOperations
+    /** Keys of the favorites, such as `tunein:s8007`. */
+    val favoriteKeys: Set<String> get() = favorites.mapNotNull { it.key }.toSet()
+    val favoritesFull: Boolean get() = favorites.size >= MAX_FAVORITES
     fun allows(action: String): Boolean = action in agent.writeOperations
+}
+
+/** At most this many favorites per agent, as the Pi allows. */
+const val MAX_FAVORITES = 20
+
+/** The favorite key of a TuneIn station, as the Pi forms it. */
+fun tuneInKey(stationId: String): String = "tunein:$stationId"
+
+/** A change of the favorites list: the action and its own fields, without the revisions. */
+sealed interface FavoriteEdit {
+    val action: String
+
+    /** The favorite this edit adds or removes. */
+    val key: String
+
+    data class Add(val stationId: String, val name: String) : FavoriteEdit {
+        override val action = "add_favorite"
+        override val key get() = tuneInKey(stationId)
+    }
+
+    data class Remove(override val key: String) : FavoriteEdit { override val action = "remove_favorite" }
 }
 
 /** What a station change sends: the action and its own fields, without the revisions. */
