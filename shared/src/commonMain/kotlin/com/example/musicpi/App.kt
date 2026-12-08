@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -279,18 +280,27 @@ private enum class Tab { Rooms, Radio }
 
 /**
  * Rooms and Radio as a small capsule floating above the content, which scrolls on underneath it (see [listPadding]).
- * Translucent, so what scrolls behind stays faintly visible.
+ * To stand out from the cards behind it, especially in dark mode, the content fades into the background towards the
+ * bottom edge, and the capsule has its own surface with an accent-coloured edge.
  */
 @Composable
 private fun MainTabs(selected: Tab, onSelect: (Tab) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 10.dp, top = 6.dp), contentAlignment = Alignment.Center) {
+    val gradients = LocalGradients.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to gradients.bottom.copy(alpha = 0.85f), 1f to gradients.bottom))
+            .navigationBarsPadding()
+            .padding(top = 28.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Row(
             Modifier
-                .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                .shadow(18.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
                 .clip(CircleShape)
-                .background(colors.surfaceContainerLowest.copy(alpha = 0.72f))
-                .border(1.dp, LocalGradients.current.cardBorder, CircleShape)
+                .background(colors.surfaceContainer.copy(alpha = 0.97f))
+                .border(1.5.dp, colors.primary.copy(alpha = 0.5f), CircleShape)
                 .padding(4.dp)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

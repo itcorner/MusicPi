@@ -45,7 +45,13 @@ fun MusicPiTheme(choice: ThemeChoice = ThemeChoice.System, content: @Composable 
  * The web UI's gradients. Material's colour scheme has no place for gradients, so the theme hands them out
  * separately: read them with LocalGradients.current.
  */
-class Gradients(val background: Brush, val card: Brush, val cardBorder: Color)
+class Gradients(
+    val background: Brush,
+    val card: Brush,
+    val cardBorder: Color,
+    /** The background's colour at the bottom of the screen, which content fades into behind the tabs. */
+    val bottom: Color,
+)
 
 val LocalGradients = staticCompositionLocalOf { LightGradients }
 
@@ -54,6 +60,7 @@ private val DarkGradients = Gradients(
     background = Brush.linearGradient(listOf(Color(0xFF07131F), Color(0xFF0F2130))), // body
     card = Brush.linearGradient(listOf(Color(0xE607131F), Color(0xF2183653))), // .zone-card
     cardBorder = Color.White.copy(alpha = 0.08f),
+    bottom = Color(0xFF0C1B2A),
 )
 
 // Gentler than the dark ones: on a light screen the same strength looks heavy.
@@ -61,6 +68,7 @@ private val LightGradients = Gradients(
     background = Brush.linearGradient(listOf(Color(0xFFF3F7FF), Color(0xFFDFEAF7))),
     card = Brush.linearGradient(listOf(Color.White, Color(0xFFE4EEFB))),
     cardBorder = Color(0xFF07131F).copy(alpha = 0.08f),
+    bottom = Color(0xFFE6EEF9),
 )
 
 // The web UI's names, from its :root block.
