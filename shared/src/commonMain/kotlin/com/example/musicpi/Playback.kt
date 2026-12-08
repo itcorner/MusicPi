@@ -143,6 +143,16 @@ sealed interface FavoriteEdit {
     }
 
     data class Remove(override val key: String) : FavoriteEdit { override val action = "remove_favorite" }
+
+    /** Moves the favorite to [index] (0 is the first), counted in the list without it. */
+    data class Move(override val key: String, val index: Int) : FavoriteEdit { override val action = "move_favorite" }
+}
+
+/** [stations] in the order of [keys]; stations that are not listed follow in their own order. */
+fun List<Station>.inOrder(keys: List<String>?): List<Station> {
+    if (keys == null) return this
+    val position = keys.withIndex().associate { (index, key) -> key to index }
+    return sortedBy { position[it.key] ?: Int.MAX_VALUE }
 }
 
 /** What a station change sends: the action and its own fields, without the revisions. */

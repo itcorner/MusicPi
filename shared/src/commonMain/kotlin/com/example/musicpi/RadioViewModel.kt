@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 
 /** What the radio screen shows. */
@@ -28,7 +30,12 @@ data class RadioUiState(
      * state at once.
      */
     val favoriteChanges: Map<String, Boolean> = emptyMap(),
+    /** The favorites' order as the user arranged it, by agent, until the Pi has carried out every move. */
+    val favoriteOrders: Map<String, List<String>> = emptyMap(),
 ) {
+    /** [output]'s favorites, in the order the user arranged them while moves are on their way. */
+    fun favorites(output: RadioOutput): List<Station> = output.favorites.inOrder(favoriteOrders[output.agent.agentId])
+
     /** Whether [key] is a favorite of [output], counting changes on their way. */
     fun isFavorite(output: RadioOutput, key: String?): Boolean =
         key != null && (favoriteChanges[key] ?: (key in output.favoriteKeys))
@@ -102,18 +109,46 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
         if (edit.key in _state.value.favoriteChanges) return
         _state.update { it.copy(favoriteChanges = it.favoriteChanges + (edit.key to (edit is FavoriteEdit.Add)), error = null) }
         viewModelScope.launch {
-            try {
-                val status = followed(output) { current -> api.editFavorites(current, edit, newKey()) }
-                if (status != "applied") _state.update { it.copy(error = "Favorites: the Pi could not do that ($status).") }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(error = "Favorites: no answer from the Pi. Try again.") }
-            } finally {
-                // The star keeps the wanted state until the new list is there, then shows what the Pi has.
-                refresh()
-                _state.update { it.copy(favoriteChanges = it.favoriteChanges - edit.key) }
-            }
+            sendFavoriteEdit(output, edit)
+            // The star keeps the wanted state until the new list is there, then shows what the Pi has.
+            _state.update { it.copy(favoriteChanges = it.favoriteChanges - edit.key) }
+        }
+    }
+
+    /**
+     * Moves favorite [key] of [output]'s agent to [index]. [order] is the whole list as the user arranged it; it is
+     * shown until the Pi has carried out every move.
+     */
+    fun moveFavorite(output: RadioOutput, key: String, index: Int, order: List<String>) {
+        val agent = output.agent.agentId
+        movesWaiting[agent] = (movesWaiting[agent] ?: 0) + 1
+        _state.update { it.copy(favoriteOrders = it.favoriteOrders + (agent to order), error = null) }
+        viewModelScope.launch {
+            sendFavoriteEdit(output, FavoriteEdit.Move(key, index))
+            val left = (movesWaiting[agent] ?: 1) - 1
+            movesWaiting[agent] = left
+            if (left == 0) _state.update { it.copy(favoriteOrders = it.favoriteOrders - agent) }
+        }
+    }
+
+    // Moves per agent that the Pi has not carried out yet; only touched on the main thread.
+    private val movesWaiting = mutableMapOf<String, Int>()
+
+    // One favorites edit at a time, each with the revisions of the list the previous one left: edits sent at once
+    // would all name the same revisions, and all but the first would be refused.
+    private val favoritesOrder = Mutex()
+
+    private suspend fun sendFavoriteEdit(shown: RadioOutput, edit: FavoriteEdit) = favoritesOrder.withLock {
+        try {
+            val output = _state.value.playback?.outputs?.firstOrNull { it.key == shown.key } ?: shown
+            val status = followed(output) { current -> api.editFavorites(current, edit, newKey()) }
+            if (status != "applied") _state.update { it.copy(error = "Favorites: the Pi could not do that ($status).") }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _state.update { it.copy(error = "Favorites: no answer from the Pi. Try again.") }
+        } finally {
+            refresh()
         }
     }
 

@@ -124,6 +124,10 @@ class RoomsApi(server: Server) {
                     put("station_name", edit.name.take(120))
                 }
                 is FavoriteEdit.Remove -> put("key", edit.key)
+                is FavoriteEdit.Move -> {
+                    put("key", edit.key)
+                    put("index", edit.index)
+                }
             }
         }
         return client.post("$serverUrl/api/playback/agents/${output.agent.agentId.encodeURLPathPart()}/favorites/operations") {

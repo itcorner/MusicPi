@@ -128,6 +128,7 @@ class PlaybackTest {
     fun favoriteEditsNameTheActionsAndKeysOfThePlaybackApi() {
         assertEquals("add_favorite" to "tunein:s8235", FavoriteEdit.Add("s8235", "FM4").let { it.action to it.key })
         assertEquals("remove_favorite" to "radio886", FavoriteEdit.Remove("radio886").let { it.action to it.key })
+        assertEquals("move_favorite" to 0, FavoriteEdit.Move("tunein:s8007", 0).let { it.action to it.index })
     }
 
     @Test
@@ -140,5 +141,18 @@ class PlaybackTest {
         val changing = quiet.copy(favoriteChanges = mapOf("tunein:s8235" to true, "tunein:s8007" to false))
         assertTrue(changing.isFavorite(output, "tunein:s8235"), "being added")
         assertEquals(false, changing.isFavorite(output, "tunein:s8007"), "being removed")
+    }
+
+    @Test
+    fun favoritesShowTheArrangedOrderUntilThePiHasIt() {
+        val output = playback.outputs[0]
+        val names = { state: RadioUiState -> state.favorites(output).map { it.name } }
+        val quiet = RadioUiState(playback = playback)
+        assertEquals(listOf("Radio 88.6", "ORF Hitradio Ö3", "Radio 88.6 (stream)"), names(quiet))
+        val moving = quiet.copy(favoriteOrders = mapOf("musicpi-rc" to listOf("radio886", "tunein:s25744", "tunein:s8007")))
+        assertEquals(listOf("Radio 88.6 (stream)", "Radio 88.6", "ORF Hitradio Ö3"), names(moving))
+        val partly = quiet.copy(favoriteOrders = mapOf("musicpi-rc" to listOf("tunein:s8007")))
+        assertEquals(listOf("ORF Hitradio Ö3", "Radio 88.6", "Radio 88.6 (stream)"), names(partly),
+            "favorites the order does not know follow in the Pi's order")
     }
 }

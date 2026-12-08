@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,8 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.drag_handle
 import musicpi.shared.generated.resources.icon_close
 import musicpi.shared.generated.resources.icon_play
 import musicpi.shared.generated.resources.icon_search
@@ -70,6 +79,9 @@ import musicpi.shared.generated.resources.icon_star
 import musicpi.shared.generated.resources.icon_star_border
 import musicpi.shared.generated.resources.nav_radio
 import org.jetbrains.compose.resources.painterResource
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** The Pi's radio players: what each one plays, play and stop, and choosing another station. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,6 +90,7 @@ fun RadioScreen(
     state: RadioUiState,
     onCommand: (RadioOutput, RadioCommand) -> Unit,
     onFavorite: (RadioOutput, FavoriteEdit) -> Unit,
+    onMoveFavorite: (RadioOutput, String, Int, List<String>) -> Unit,
     search: suspend (String) -> Result<List<FoundStation>>,
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
@@ -129,6 +142,8 @@ fun RadioScreen(
     if (choosing != null) {
         StationSheet(
             output = choosing,
+            favorites = state.favorites(choosing),
+            onMoveFavorite = { key, index, order -> onMoveFavorite(choosing, key, index, order) },
             isFavorite = { key -> state.isFavorite(choosing, key) },
             changingFavorite = { key -> key in state.favoriteChanges },
             onFavorite = { edit -> onFavorite(choosing, edit) },
@@ -235,6 +250,8 @@ private fun NoticeCard(text: String, error: Boolean) {
 @Composable
 private fun StationSheet(
     output: RadioOutput,
+    favorites: List<Station>,
+    onMoveFavorite: (key: String, index: Int, order: List<String>) -> Unit,
     isFavorite: (String?) -> Boolean,
     changingFavorite: (String) -> Boolean,
     onFavorite: (FavoriteEdit) -> Unit,
@@ -252,6 +269,8 @@ private fun StationSheet(
     var confirmRemove by remember { mutableStateOf<Station?>(null) }
     val canAdd = output.allows("add_favorite")
     val canRemove = output.allows("remove_favorite")
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    val canArrange = output.allows("move_favorite") && favorites.size > 1
 
     LaunchedEffect(searched) {
         problem = null
@@ -272,6 +291,11 @@ private fun StationSheet(
         // Full height, so the sheet does not jump while results come and go.
         Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp)) {
             SheetHeader(output)
+            if (arranging) {
+                SectionLabel("Arrange favorites", action = "Done" to { arranging = false })
+                ArrangeFavorites(favorites, onMoveFavorite, Modifier.fillMaxWidth().weight(1f))
+                return@Column
+            }
             if (output.canSearch) {
                 OutlinedTextField(
                     value = query,
@@ -302,9 +326,13 @@ private fun StationSheet(
             ) {
                 if (searched.length < MIN_QUERY) {
                     item(key = "favorites") {
-                        SectionLabel("Favorites", if (output.favorites.isEmpty()) null else "${output.favorites.size} of $MAX_FAVORITES")
+                        SectionLabel(
+                            "Favorites",
+                            detail = if (favorites.isEmpty()) null else "${favorites.size} of $MAX_FAVORITES",
+                            action = if (canArrange) "Arrange" to { arranging = true } else null,
+                        )
                     }
-                    if (output.favorites.isEmpty()) {
+                    if (favorites.isEmpty()) {
                         item(key = "no-favorites") {
                             Hint(
                             if (output.canSearch && canAdd) "No favorites on this Pi yet. Search for a station and tap its star."
@@ -312,7 +340,7 @@ private fun StationSheet(
                         )
                         }
                     }
-                    itemsIndexed(output.favorites, key = { index, station -> "favorite-$index-${station.key}" }) { _, station ->
+                    itemsIndexed(favorites, key = { index, station -> "favorite-$index-${station.key}" }) { _, station ->
                         StationRow(
                             name = station.name,
                             details = null,
@@ -420,10 +448,11 @@ private fun SheetHeader(output: RadioOutput) {
 }
 
 @Composable
-private fun SectionLabel(text: String, detail: String? = null) {
+private fun SectionLabel(text: String, detail: String? = null, action: Pair<String, () -> Unit>? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp, start = 4.dp, end = 4.dp),
-        verticalAlignment = Alignment.Bottom,
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp, start = 4.dp).heightIn(min = 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text,
@@ -433,6 +462,107 @@ private fun SectionLabel(text: String, detail: String? = null) {
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         detail?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        action?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
+    }
+}
+
+/**
+ * The favorites as rows to drag by their handle, or anywhere after a long press, like arranging the rooms. Each
+ * move is sent when the finger lifts; the Pi keeps the order for all phones and the web page.
+ */
+@Composable
+private fun ArrangeFavorites(
+    favorites: List<Station>,
+    onMove: (key: String, index: Int, order: List<String>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Follows the finger; favorites added or removed meanwhile (on another phone) show up or disappear here too.
+    var keys by remember { mutableStateOf(favorites.mapNotNull { it.key }) }
+    val shown = favorites.filter { it.key != null }.inOrder(keys)
+    var dragged by remember { mutableStateOf<String?>(null) }
+    fun move(from: Int, to: Int) {
+        keys = moved(shown.map { it.key!! }, from, to)
+    }
+    fun send(key: String) = onMove(key, keys.indexOf(key), keys)
+
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        // The first move names the row under the finger; it is the one sent when the finger lifts.
+        if (dragged == null) dragged = from.key as String
+        move(shown.indexOfFirst { it.key == from.key }, shown.indexOfFirst { it.key == to.key })
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "hint") { Hint("Drag the favorites into the order you like. All phones and the web page show this order.") }
+        items(shown, key = { it.key!! }) { station ->
+            ReorderableItem(reorderState, key = station.key!!) { isDragging ->
+                val index = shown.indexOf(station)
+                ArrangeFavoriteRow(
+                    station = station,
+                    isDragging = isDragging,
+                    onDragStopped = {
+                        dragged?.let { send(it) }
+                        dragged = null
+                    },
+                    // Screen readers cannot drag; they offer these actions instead.
+                    actions = buildList {
+                        if (index > 0) add(CustomAccessibilityAction("Move up") { move(index, index - 1); send(station.key!!); true })
+                        if (index < shown.lastIndex) {
+                            add(CustomAccessibilityAction("Move down") { move(index, index + 1); send(station.key!!); true })
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReorderableCollectionItemScope.ArrangeFavoriteRow(
+    station: Station,
+    isDragging: Boolean,
+    onDragStopped: () -> Unit,
+    actions: List<CustomAccessibilityAction>,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(if (isDragging) 8.dp else 0.dp, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            // The favorite under the finger gets the accent colour, so it is clear which one moves.
+            .background(if (isDragging) colors.primaryContainer else colors.surfaceContainer.copy(alpha = 0.5f))
+            .longPressDraggableHandle(onDragStopped = { onDragStopped() })
+            .semantics { customActions = actions }
+            .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StationLogo(station.stationId, station.name, 40.dp)
+        Text(
+            station.name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = painterResource(Res.drawable.drag_handle),
+            // The row's own actions describe what the handle does.
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier
+                .draggableHandle(onDragStopped = { onDragStopped() })
+                .clearAndSetSemantics {}
+                .padding(16.dp),
+        )
     }
 }
 
