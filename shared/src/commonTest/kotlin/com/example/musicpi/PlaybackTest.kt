@@ -98,4 +98,13 @@ class PlaybackTest {
         assertEquals(PiChange.Rooms, PiChange.of(null, """{"revision": 7}"""), "an event without a name is a rooms change")
         assertEquals(null, PiChange.of(null, null), "signs of life are not changes")
     }
+
+    @Test
+    fun theBarsStayVisibleAndMove() {
+        val levels = (0..300).map { step -> (0..2).map { barLevel(it, step * 0.033f) } }
+        assertTrue(levels.flatten().all { it in 0.25f..1f }, "never empty, never higher than the box")
+        assertTrue((0..2).all { bar -> levels.map { it[bar] }.toSet().size > 50 }, "each bar moves")
+        val steps = levels.zipWithNext { a, b -> (0..2).maxOf { kotlin.math.abs(a[it] - b[it]) } }
+        assertTrue(steps.max() < 0.25f, "no jumps between two frames")
+    }
 }
