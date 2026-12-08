@@ -79,7 +79,7 @@ fun RoomsScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { Text(if (arranging) "Arrange rooms" else "Rooms") },
+                title = { ScreenTitle(if (arranging) "Arrange rooms" else "Rooms") },
                 actions = {
                     if (arranging) {
                         TextButton(onClick = { arranging = false }) { Text("Done") }

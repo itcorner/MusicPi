@@ -1,5 +1,17 @@
 package com.example.musicpi
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.arrow_back
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -121,6 +132,11 @@ fun SettingsScreen(
         )
     }
 
+    // Choosing another Pi is folded away while one is connected; during the first setup it is all there is.
+    var changing by rememberSaveable { mutableStateOf(current == null) }
+    // The address field is for Pis that do not show up in the list; it opens by itself when nothing is found.
+    var typing by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
@@ -128,74 +144,179 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = { Text(if (current == null) "Connect to your Pi" else "Settings") },
-                actions = { if (onBack != null) TextButton(onClick = onBack) { Text("Cancel") } },
+                title = { ScreenTitle(if (current == null) "Connect to your Pi" else "Settings") },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(Res.drawable.arrow_back), contentDescription = "Back to the rooms")
+                        }
+                    }
+                },
             )
         },
     ) { barPadding ->
         Column(
             modifier = Modifier.padding(barPadding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Text(
-                text = if (found.isEmpty()) "Looking for your Pi on the network…" else "Found on your network",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            found.forEach { server ->
-                OutlinedButton(
-                    onClick = { tryAddresses(server.urls) },
-                    enabled = !connecting,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("${server.name} (${server.urls.first().substringAfter("://")})") }
+            if (current != null) {
+                Section("Your Pi") {
+                    CurrentPi(current)
+                    if (!changing) {
+                        OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) { Text("Change Pi") }
+                    }
+                }
             }
-            OutlinedTextField(
-                value = address,
-                onValueChange = ::edit,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !connecting,
-                label = { Text("Address of the Pi") },
-                placeholder = { Text("musicpi.local") },
-                supportingText = { Text(problem ?: "The address you open in the browser.") },
-                isError = problem != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { connectToTyped() }),
-            )
-            Button(onClick = ::connectToTyped, enabled = !connecting, modifier = Modifier.fillMaxWidth()) {
-                Text(if (connecting) "Connecting…" else "Connect")
+            if (changing) {
+                Section(if (current == null) "Pis on your network" else "Choose another Pi") {
+                    if (found.isEmpty()) {
+                        Hint("Looking for Pis on this network… This phone has to be on the same Wi-Fi as the Pi.")
+                    }
+                    found.forEach { server ->
+                        FoundPi(
+                            server = server,
+                            isCurrent = current != null && (server.urls.contains(current.url) ||
+                                (server.installationId != null && server.installationId == current.installationId)),
+                            enabled = !connecting,
+                            onConnect = { tryAddresses(server.urls) },
+                        )
+                    }
+                    if (!typing && unreachableUrl == null) {
+                        TextButton(onClick = { typing = true; edit("") }, enabled = !connecting) { Text("Not listed? Enter its address") }
+                    }
+                    if (typing || unreachableUrl != null) {
+                        Hint("The address you open in the browser, for example musicpi.local or 192.168.1.97.")
+                        OutlinedTextField(
+                            value = address,
+                            onValueChange = ::edit,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !connecting,
+                            label = { Text("Address of the Pi") },
+                            placeholder = { Text("musicpi.local") },
+                            supportingText = problem?.let { text -> { Text(text) } },
+                            isError = problem != null,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { connectToTyped() }),
+                        )
+                        Button(onClick = ::connectToTyped, enabled = !connecting, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (connecting) "Connecting…" else "Connect")
+                        }
+                    } else if (problem != null) {
+                        Text(problem.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    }
+                    unreachableUrl?.let { url ->
+                        TextButton(
+                            // Keeps the CA the user confirmed for this Pi earlier.
+                            onClick = { onSave(current?.copy(url = url) ?: Server(url)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Save anyway, for example while the Pi is off") }
+                    }
+                    if (current != null) {
+                        TextButton(onClick = { changing = false; edit(current.url) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Keep ${current.url.substringAfter("://")}")
+                        }
+                    }
+                }
             }
-            unreachableUrl?.let { url ->
-                TextButton(
-                    // Keeps the CA the user confirmed for this address earlier.
-                    onClick = { onSave(current?.takeIf { it.url == url } ?: Server(url)) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Save anyway") }
+            Section("This phone") {
+                ThemePicker(theme, onThemeChange)
+                // During the first setup there is nothing to protect yet.
+                if (current != null) {
+                    AppLockSwitch(on = appLock, available = appLockAvailable, onChange = onAppLockChange)
+                }
             }
             if (offerTestServer) {
-                TextButton(
-                    onClick = { edit(testServerUrl) },
-                    enabled = !connecting,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Use the test environment") }
+                Section("For developers") {
+                    Hint("Only in builds for development: connects to the test environment on the development computer " +
+                        "(the real web server with a simulated Russound controller, no real rooms).")
+                    OutlinedButton(
+                        onClick = {
+                            changing = true
+                            typing = true
+                            tryAddresses(listOf(testServerUrl))
+                        },
+                        enabled = !connecting,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Use the test environment") }
+                }
             }
-            // During the first setup there is nothing to protect yet.
-            HorizontalDivider()
-            ThemePicker(theme, onThemeChange)
-            if (current != null) {
-                AppLockSwitch(on = appLock, available = appLockAvailable, onChange = onAppLockChange)
+        }
+    }
+}
+
+/** A page title, bold so that it reads as the heading of the screen. */
+@Composable
+internal fun ScreenTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+}
+
+/** A group of settings under a bold heading. */
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() })
+        content()
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The Pi the app is connected to: its address and the certificate the user trusted. */
+@Composable
+private fun CurrentPi(server: Server) {
+    PiCard {
+        Text(server.url.substringAfter("://"), style = MaterialTheme.typography.titleMedium)
+        Hint(
+            server.ca?.let { "Trusted certificate: ${it.fingerprint.take(11)}…" }
+                ?: "Uses a certificate this phone already trusts.",
+        )
+    }
+}
+
+/** One Pi from the network search: the connected one is marked, the others can be connected to. */
+@Composable
+private fun FoundPi(server: FoundServer, isCurrent: Boolean, enabled: Boolean, onConnect: () -> Unit) {
+    PiCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(server.name, style = MaterialTheme.typography.titleMedium)
+                Hint(server.urls.first().substringAfter("://"))
+            }
+            if (isCurrent) {
+                Text("This Pi", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            } else {
+                Button(onClick = onConnect, enabled = enabled) { Text("Connect") }
             }
         }
     }
 }
 
 @Composable
+private fun PiCard(content: @Composable () -> Unit) {
+    val gradients = LocalGradients.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(1.dp, gradients.cardBorder),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().background(gradients.card).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    }
+}
+
+@Composable
 private fun ThemePicker(theme: ThemeChoice, onChange: (ThemeChoice) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+        Text("Appearance", style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             ThemeChoice.entries.forEachIndexed { index, choice ->
                 SegmentedButton(
@@ -227,7 +348,7 @@ private fun AppLockSwitch(on: Boolean, available: Boolean, onChange: (Boolean) -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Ask to unlock the app", style = MaterialTheme.typography.titleMedium)
+            Text("Ask to unlock the app", style = MaterialTheme.typography.titleSmall)
             Text(
                 text = if (available) {
                     "Asks for your fingerprint, face or the phone's PIN when the app opens, so small children " +
