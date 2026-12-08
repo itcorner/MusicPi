@@ -86,12 +86,12 @@
     <string name="pis_on_network">Pis in deinem Netzwerk</string>
     <string name="choose_other_pi">Anderen Pi wählen</string>
     <string name="looking_for_pis">Suche nach Pis in diesem Netzwerk … Dieses Handy muss im selben WLAN sein wie der Pi.</string>
-    <string name="enter_address">Nicht dabei? Adresse eingeben</string>
+    <string name="enter_address">Nicht gefunden? Adresse manuell eingeben</string>
     <string name="address_hint">Die Adresse, die du im Browser öffnest, zum Beispiel musicpi.local oder 192.168.1.97.</string>
     <string name="address_label">Adresse des Pi</string>
     <string name="connecting">Verbinde …</string>
     <string name="save_anyway">Trotzdem speichern, zum Beispiel wenn der Pi aus ist</string>
-    <string name="keep_address">%1$s behalten</string>
+    <string name="keep_address">%1$s nicht ändern</string>
     <string name="this_phone">Dieses Handy</string>
     <string name="for_developers">Für Entwickler</string>
     <string name="test_env_hint">Nur in Entwicklungs-Builds: verbindet mit der Testumgebung auf dem Entwicklungsrechner (der echte Webserver mit einem simulierten Russound-Controller, keine echten Räume).</string>
@@ -102,7 +102,7 @@
     <string name="system_certificate">Verwendet ein Zertifikat, dem dieses Handy bereits vertraut.</string>
     <string name="this_pi">Dieser Pi</string>
     <string name="appearance">Aussehen</string>
-    <string name="theme_system">Wie Handy</string>
+    <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="app_lock_title">Zum Entsperren der App auffordern</string>
