@@ -32,6 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -50,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.drag_handle
 import musicpi.shared.generated.resources.icon_close
@@ -287,10 +290,18 @@ private fun StationSheet(
         searching = false
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        // Full height, so the sheet does not jump while results come and go.
-        Column(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 20.dp)) {
-            SheetHeader(output)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // Slides down first, then goes: as when it is dragged away.
+    fun close() {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        // A fixed height, so the sheet does not jump while results come and go. It leaves a dimmed strip at the top
+        // that closes it when tapped: dragging down alone was hard when the list took the gesture.
+        Column(Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT).padding(horizontal = 20.dp)) {
+            SheetHeader(output, onClose = ::close)
             if (arranging) {
                 SectionLabel("Arrange favorites", action = "Done" to { arranging = false })
                 ArrangeFavorites(favorites, onMoveFavorite, Modifier.fillMaxWidth().weight(1f))
@@ -421,11 +432,14 @@ private fun StationSheet(
 private class FavoriteStar(val starred: Boolean, val enabled: Boolean, val onToggle: () -> Unit)
 
 private const val MIN_QUERY = 2
+
+/** Of the screen's height, leaving room above the sheet to tap. */
+private const val SHEET_HEIGHT = 0.9f
 private const val SEARCH_DELAY_MS = 450L
 
 /** The player and what it plays now. */
 @Composable
-private fun SheetHeader(output: RadioOutput) {
+private fun SheetHeader(output: RadioOutput, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         StationLogo(output.stationId, output.station ?: output.output.label, 56.dp)
         Column(Modifier.weight(1f)) {
@@ -443,6 +457,9 @@ private fun SheetHeader(output: RadioOutput) {
                 overflow = TextOverflow.Ellipsis,
             )
             NowPlaying(output)
+        }
+        FilledTonalIconButton(onClick = onClose, modifier = Modifier.align(Alignment.Top)) {
+            Icon(painterResource(Res.drawable.icon_close), contentDescription = "Close")
         }
     }
 }
