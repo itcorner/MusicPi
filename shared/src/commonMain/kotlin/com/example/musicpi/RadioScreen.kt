@@ -65,7 +65,6 @@ import musicpi.shared.generated.resources.icon_close
 import musicpi.shared.generated.resources.icon_equalizer
 import musicpi.shared.generated.resources.icon_play
 import musicpi.shared.generated.resources.icon_search
-import musicpi.shared.generated.resources.icon_stop
 import musicpi.shared.generated.resources.nav_radio
 import org.jetbrains.compose.resources.painterResource
 
@@ -116,7 +115,7 @@ fun RadioScreen(
                 OutputCard(
                     output = output,
                     busy = output.key in state.busy,
-                    onPlay = { onCommand(output, if (output.playing) RadioCommand.Stop else RadioCommand.Play) },
+                    onPlay = { onCommand(output, RadioCommand.Play) },
                     onChoose = { choosingFor = output.key },
                 )
             }
@@ -164,21 +163,16 @@ private fun OutputCard(output: RadioOutput, busy: Boolean, onPlay: () -> Unit, o
                     )
                     NowPlaying(output)
                 }
-                val canPlay = output.playing || output.output.control?.hasStation == true
-                Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                    if (busy) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                    } else {
-                        FilledIconButton(
-                            onClick = onPlay,
-                            enabled = canPlay && output.allows(if (output.playing) "stop" else "play"),
-                            modifier = Modifier.size(52.dp),
-                        ) {
-                            Icon(
-                                painterResource(if (output.playing) Res.drawable.icon_stop else Res.drawable.icon_play),
-                                contentDescription = if (output.playing) "Stop" else "Play",
-                            )
-                        }
+                // No stop from the app for now: a stopped player can be started, a playing one shows only that it plays.
+                if (busy) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                } else if (!output.playing) {
+                    FilledIconButton(
+                        onClick = onPlay,
+                        enabled = output.output.control?.hasStation == true && output.allows("play"),
+                        modifier = Modifier.size(52.dp),
+                    ) {
+                        Icon(painterResource(Res.drawable.icon_play), contentDescription = "Play")
                     }
                 }
             }
