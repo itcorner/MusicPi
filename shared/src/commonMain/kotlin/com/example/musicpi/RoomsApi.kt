@@ -43,6 +43,13 @@ class RoomsApi(server: Server) {
 
     suspend fun setPower(zone: Zone, power: Boolean): Rooms = change(zone, "power", JsonPrimitive(power))
 
+    /** Switches every zone of every controller off (or on), as the web page's System off button does. */
+    suspend fun setSystemPower(power: Boolean): Rooms =
+        client.post("$serverUrl/api/system/power") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("power" to JsonPrimitive(power)))
+        }.body()
+
     suspend fun setSource(zone: Zone, source: Int): Rooms = change(zone, "source", JsonPrimitive(source))
 
     suspend fun setVolume(zone: Zone, volume: Int): Rooms = change(zone, "volume", JsonPrimitive(volume))

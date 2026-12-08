@@ -59,6 +59,23 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
     fun setVolume(zone: Zone, volume: Int) =
         change(PendingChange(zone) { it.copy(volume = volume) }) { api.setVolume(zone, volume) }
 
+    /** Switches all rooms off: they show as off at once, then as the Pi answers. */
+    fun allOff() {
+        val changes = _state.value.zones.filter { it.power }.map { zone -> PendingChange(zone) { it.copy(power = false) } }
+        if (changes.isEmpty()) return
+        _state.update { it.copy(pending = it.pending + changes) }
+        viewModelScope.launch {
+            try {
+                val rooms = commandOrder.withLock { api.setSystemPower(false) }
+                _state.update { it.received(rooms).copy(pending = it.pending - changes.toSet(), commandError = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(pending = it.pending - changes.toSet(), commandError = "Could not switch all rooms off.") }
+            }
+        }
+    }
+
     /** Shows the change at once, sends it, and then shows what the server answered. */
     private fun change(change: PendingChange, send: suspend () -> Rooms) {
         _state.update { it.copy(pending = it.pending + change) }

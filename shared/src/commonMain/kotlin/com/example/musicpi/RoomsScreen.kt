@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -45,6 +47,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.drag_handle
+import musicpi.shared.generated.resources.icon_power
 import org.jetbrains.compose.resources.painterResource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -61,6 +64,8 @@ fun RoomsScreen(
     onVolumeChange: (Zone, Int) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Switches every room off; asked first. */
+    onAllOff: () -> Unit = {},
     /** The Pi did not answer and is being looked for at another address. */
     searching: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
@@ -73,6 +78,8 @@ fun RoomsScreen(
         onBackCompleted = { arranging = false },
     )
     val zones = state.zones.inOrder(order)
+    var confirmAllOff by remember { mutableStateOf(false) }
+    val roomsOn = zones.filter { it.power }
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
@@ -87,6 +94,10 @@ fun RoomsScreen(
                     if (arranging) {
                         TextButton(onClick = { arranging = false }) { Text("Done") }
                     } else {
+                        // Like the web page's System off; dimmed when every room is off already.
+                        IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
+                            Icon(painterResource(Res.drawable.icon_power), contentDescription = "Switch all rooms off")
+                        }
                         // One room has nothing to arrange.
                         if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text("Arrange") }
                         TextButton(onClick = onOpenSettings) { Text("Settings") }
@@ -100,6 +111,25 @@ fun RoomsScreen(
         } else {
             RoomList(state, zones, searching, onPowerChange, onSourceChange, onVolumeChange, barPadding)
         }
+    }
+    if (confirmAllOff) {
+        AlertDialog(
+            onDismissRequest = { confirmAllOff = false },
+            title = { Text("Switch all rooms off?") },
+            text = {
+                Text(
+                    if (roomsOn.size == 1) "${roomsOn.first().name} is on." else
+                        "${roomsOn.size} rooms are on: ${roomsOn.joinToString(", ") { it.name }}.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmAllOff = false
+                    onAllOff()
+                }) { Text("Switch off") }
+            },
+            dismissButton = { TextButton(onClick = { confirmAllOff = false }) { Text("Cancel") } },
+        )
     }
 }
 

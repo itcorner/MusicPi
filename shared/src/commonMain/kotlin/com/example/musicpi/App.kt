@@ -276,6 +276,7 @@ private fun ConnectedRooms(
             onPowerChange = viewModel::setPower,
             onSourceChange = viewModel::setSource,
             onVolumeChange = viewModel::setVolume,
+            onAllOff = viewModel::allOff,
             onOpenSettings = onOpenSettings,
             bottomBar = bottomBar,
         )
