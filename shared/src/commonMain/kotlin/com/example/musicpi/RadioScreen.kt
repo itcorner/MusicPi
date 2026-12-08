@@ -493,10 +493,11 @@ private fun StationRow(
                 Icon(
                     painterResource(if (star.starred) Res.drawable.icon_star else Res.drawable.icon_star_border),
                     contentDescription = if (star.starred) "Remove $name from the favorites" else "Add $name to the favorites",
+                    // Not a favorite yet: an outline in a dimmer gold. A favorite: filled, bright gold.
                     tint = when {
                         !star.enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)
                         star.starred -> FavoriteGold
-                        else -> colors.onSurfaceVariant
+                        else -> FavoriteGold.copy(alpha = 0.6f)
                     },
                 )
             }
