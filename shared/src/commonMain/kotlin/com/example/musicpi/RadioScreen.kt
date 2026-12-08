@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.icon_close
-import musicpi.shared.generated.resources.icon_equalizer
 import musicpi.shared.generated.resources.icon_play
 import musicpi.shared.generated.resources.icon_search
 import musicpi.shared.generated.resources.nav_radio
@@ -194,12 +193,7 @@ private fun OutputCard(output: RadioOutput, busy: Boolean, onPlay: () -> Unit, o
 private fun NowPlaying(output: RadioOutput) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (output.playing) {
-            Icon(
-                painterResource(Res.drawable.icon_equalizer),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp),
-            )
+            EqualizerBars(MaterialTheme.colorScheme.primary, 14.dp)
         }
         Text(
             text = when {
@@ -402,7 +396,7 @@ private fun StationRow(name: String, details: String?, stationId: String?, curre
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (playing) Icon(painterResource(Res.drawable.icon_equalizer), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(12.dp))
+                if (playing) EqualizerBars(colors.onPrimary, 12.dp)
                 Text(if (playing) "Playing" else "Chosen", style = MaterialTheme.typography.labelSmall, color = colors.onPrimary)
             }
         } else {
