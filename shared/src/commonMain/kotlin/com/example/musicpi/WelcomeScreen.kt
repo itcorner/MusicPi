@@ -1,0 +1,213 @@
+package com.example.musicpi
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+
+/**
+ * The first start, before any Pi was chosen: what MusicPi does and how the setup goes. Fits on one screen: the
+ * illustration takes the height that is left and shrinks on small phones.
+ */
+@Composable
+fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                WelcomeArt(Modifier.heightIn(max = 260.dp).fillMaxHeight().aspectRatio(1f))
+            }
+            Text(
+                "Welcome to MusicPi",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                "Control the rooms and the radio of your Russound system from this phone.",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+            )
+            SetupSteps()
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Find my Pi") }
+            Text(
+                "You can change the Pi, the appearance and the app lock later in Settings.",
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupSteps() {
+    val gradients = LocalGradients.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(1.dp, gradients.cardBorder),
+    ) {
+        Column(Modifier.background(gradients.card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "How the setup works",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
+            )
+            Step(1, "Connect this phone to the same Wi-Fi as your Pi.")
+            Step(2, "Choose your Pi. MusicPi finds it by itself, or you enter its address.")
+            Step(3, "Confirm it: compare the fingerprint with the one on the Pi's trust page.")
+            Step(4, "Your rooms appear. MusicPi finds the Pi again, even at a new address.")
+        }
+    }
+}
+
+@Composable
+private fun Step(number: Int, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.size(24.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("$number", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary)
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
+    }
+}
+
+/**
+ * The app icon, refined: its navy tile with the three bars of the web UI's favicon, here with depth, a glow and the
+ * sound spreading out in rings. Drawn rather than an image file, so it is sharp at every size.
+ */
+@Composable
+private fun WelcomeArt(modifier: Modifier = Modifier) {
+    val ring = MaterialTheme.colorScheme.primary
+    Canvas(modifier.clearAndSetSemantics {}) {
+        val center = Offset(size.width / 2, size.height / 2)
+        val radius = size.minDimension / 2
+        // Glow behind everything.
+        drawCircle(
+            Brush.radialGradient(listOf(IconBar.copy(alpha = 0.35f), Color.Transparent), center = center, radius = radius),
+            radius = radius,
+            center = center,
+        )
+        // Sound rings, thinner and fainter outwards, with a dot travelling on each.
+        for (index in 0..2) {
+            val r = radius * (0.66f + index * 0.12f)
+            val alpha = 0.45f - index * 0.13f
+            drawCircle(ring.copy(alpha = alpha), radius = r, center = center, style = Stroke(width = radius * (0.014f - index * 0.003f)))
+            val angle = (-50.0 + index * 115.0) * PI / 180
+            drawCircle(
+                ring.copy(alpha = alpha + 0.2f),
+                radius = radius * (0.03f - index * 0.006f),
+                center = center + Offset((cos(angle) * r).toFloat(), (sin(angle) * r).toFloat()),
+            )
+        }
+        // The tile: a soft shadow, then navy with light from above and a fine light edge.
+        val tile = radius * 1.1f
+        val corner = CornerRadius(tile * 0.24f)
+        val tileTopLeft = center - Offset(tile / 2, tile / 2)
+        // A soft shadow: layers that grow and fade, slightly below the tile.
+        for (layer in 1..6) {
+            val spread = tile * 0.012f * layer
+            drawRoundRect(
+                Color.Black.copy(alpha = 0.035f),
+                topLeft = tileTopLeft + Offset(-spread, tile * 0.04f - spread),
+                size = Size(tile + spread * 2, tile + spread * 2),
+                cornerRadius = CornerRadius(corner.x + spread),
+            )
+        }
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color(0xFF1C3F66), IconTile, Color(0xFF0A1726)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
+            topLeft = tileTopLeft,
+            size = Size(tile, tile),
+            cornerRadius = corner,
+        )
+        drawRoundRect(
+            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.04f)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
+            topLeft = tileTopLeft,
+            size = Size(tile, tile),
+            cornerRadius = corner,
+            style = Stroke(width = tile * 0.012f),
+        )
+        // The favicon's bars (x 12, 28, 44; 8 wide; centred on y 32 in a 64 grid), with a glow and a gloss.
+        val unit = tile / 64f
+        val barBrush = Brush.verticalGradient(
+            listOf(Color(0xFFB5E3FF), IconBar, Color(0xFF2F77FF)),
+            startY = tileTopLeft.y + 12 * unit,
+            endY = tileTopLeft.y + 52 * unit,
+        )
+        for ((x, height) in listOf(12f to 16f, 28f to 40f, 44f to 24f)) {
+            val topLeft = tileTopLeft + Offset(x * unit, (32f - height / 2) * unit)
+            val bar = Size(8 * unit, height * unit)
+            val halo = 2.5f * unit
+            drawRoundRect(
+                IconBar.copy(alpha = 0.18f),
+                topLeft = topLeft - Offset(halo, halo),
+                size = Size(bar.width + halo * 2, bar.height + halo * 2),
+                cornerRadius = CornerRadius(4 * unit + halo),
+            )
+            drawRoundRect(barBrush, topLeft = topLeft, size = bar, cornerRadius = CornerRadius(4 * unit))
+            drawRoundRect(
+                Color.White.copy(alpha = 0.35f),
+                topLeft = topLeft + Offset(1.5f * unit, 2f * unit),
+                size = Size(1.6f * unit, bar.height * 0.4f),
+                cornerRadius = CornerRadius(unit),
+            )
+        }
+    }
+}
+
+/** The launcher icon's colors (androidApp res: ic_launcher_background and the foreground's bars). */
+private val IconTile = Color(0xFF10233A)
+private val IconBar = Color(0xFF5BB9FF)
+
+@Preview
+@Composable
+private fun WelcomeScreenPreview() {
+    MusicPiTheme { WelcomeScreen(onStart = {}) }
+}

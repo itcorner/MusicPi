@@ -55,6 +55,8 @@ fun App(
     discovery: Flow<List<FoundServer>>,
     deviceLock: DeviceLock,
     offerTestServer: Boolean,
+    /** Asks for access to the local network where the platform requires it; does nothing once it is allowed. */
+    askLocalNetwork: () -> Unit = {},
 ) {
     // Read before the theme, because the theme depends on it.
     val saved by remember(settings) { combine(settings.server, settings.appLock, settings.theme, settings.roomOrder, ::Saved) }
@@ -86,11 +88,29 @@ fun App(
                 // cannot be read, reached by screen readers or touched. Unlocking keeps it as it is: nothing reloads.
                 Box(if (locked) Modifier.blur(8.dp).ignoreTouches().clearAndSetSemantics {} else Modifier) {
                     val server = current.server
-                    if (server == null || settingsOpen) {
+                    // Once per start, when there is a Pi to reach; at the first start only when the user goes to find it.
+                    var askedForNetwork by rememberSaveable { mutableStateOf(false) }
+                    if (server != null && !askedForNetwork) {
+                        LaunchedEffect(Unit) {
+                            askedForNetwork = true
+                            askLocalNetwork()
+                        }
+                    }
+                    if (server == null && !settingsOpen) {
+                        // The first start: what the app does and how the setup goes, before the settings.
+                        WelcomeScreen(onStart = {
+                            if (!askedForNetwork) {
+                                askedForNetwork = true
+                                askLocalNetwork()
+                            }
+                            settingsOpen = true
+                        })
+                    } else if (server == null || settingsOpen) {
+                        // Back leads to the rooms, or during the first setup to the welcome screen.
                         val close = { settingsOpen = false }
                         NavigationBackHandler(
                             state = rememberNavigationEventState(NavigationEventInfo.None),
-                            isBackEnabled = server != null && !locked,
+                            isBackEnabled = !locked,
                             onBackCompleted = close,
                         )
                         // Searches only while this screen is in front, and again after the user allowed access to
@@ -126,7 +146,7 @@ fun App(
                                     settingsOpen = false
                                 }
                             },
-                            onBack = if (server == null) null else close,
+                            onBack = close,
                         )
                     } else {
                         ConnectedRooms(

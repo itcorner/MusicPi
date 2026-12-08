@@ -148,7 +148,10 @@ fun SettingsScreen(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(painterResource(Res.drawable.arrow_back), contentDescription = "Back to the rooms")
+                            Icon(
+                                painterResource(Res.drawable.arrow_back),
+                                contentDescription = if (current == null) "Back to the welcome screen" else "Back to the rooms",
+                            )
                         }
                     }
                 },

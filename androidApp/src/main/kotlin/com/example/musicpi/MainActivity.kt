@@ -22,13 +22,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // From Android 17 on, apps may only reach devices on the local network with the user's permission.
-        if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
-            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestLocalNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        }
-
         val isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         setContent {
             App(
@@ -36,7 +29,20 @@ class MainActivity : ComponentActivity() {
                 discovery = remember { discoverServers(applicationContext) },
                 deviceLock = deviceLock,
                 offerTestServer = isDebugBuild,
+                askLocalNetwork = ::askLocalNetwork,
             )
+        }
+    }
+
+    /**
+     * From Android 17 on, apps may only reach devices on the local network with the user's permission. Asked when
+     * the app needs it: at the first start when the user goes to find the Pi, later when a saved Pi is to be reached.
+     */
+    private fun askLocalNetwork() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestLocalNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
     }
 }
