@@ -1,0 +1,3 @@
+/* Texts iOS shows when MusicPi asks for a permission. German: de.lproj. */
+"NSFaceIDUsageDescription" = "MusicPi can ask for Face ID before you change the music, if you turn this on in its settings.";
+"NSLocalNetworkUsageDescription" = "MusicPi controls your rooms through the Pi on your network.";

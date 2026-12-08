@@ -47,9 +47,28 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.all_off
+import musicpi.shared.generated.resources.all_off_many
+import musicpi.shared.generated.resources.all_off_one
+import musicpi.shared.generated.resources.all_off_question
+import musicpi.shared.generated.resources.arrange
+import musicpi.shared.generated.resources.arrange_rooms_hint
+import musicpi.shared.generated.resources.arrange_rooms_title
+import musicpi.shared.generated.resources.cancel
+import musicpi.shared.generated.resources.done
 import musicpi.shared.generated.resources.drag_handle
 import musicpi.shared.generated.resources.icon_power
+import musicpi.shared.generated.resources.move_down
+import musicpi.shared.generated.resources.move_up
+import musicpi.shared.generated.resources.pi_unreachable
+import musicpi.shared.generated.resources.problem_config
+import musicpi.shared.generated.resources.problem_controller
+import musicpi.shared.generated.resources.problem_searching
+import musicpi.shared.generated.resources.settings
+import musicpi.shared.generated.resources.switch_off
+import musicpi.shared.generated.resources.tab_rooms
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -91,23 +110,23 @@ fun RoomsScreen(
             FadingTopBar {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                    title = { ScreenTitle(if (arranging) "Arrange rooms" else "Rooms") },
+                    title = { ScreenTitle(if (arranging) stringResource(Res.string.arrange_rooms_title) else stringResource(Res.string.tab_rooms)) },
                     actions = {
                         if (arranging) {
-                            TextButton(onClick = { arranging = false }) { Text("Done") }
+                            TextButton(onClick = { arranging = false }) { Text(stringResource(Res.string.done)) }
                         } else {
                             // Like the web page's System off; dimmed when every room is off already.
                             IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
                                 // Red while a room is on, so it is clear what it does; grey and dimmed when all are off.
                             Icon(
                                 painterResource(Res.drawable.icon_power),
-                                contentDescription = "Switch all rooms off",
+                                contentDescription = stringResource(Res.string.all_off),
                                 tint = if (roomsOn.isNotEmpty()) MaterialTheme.colorScheme.error else LocalContentColor.current,
                             )
                             }
                             // One room has nothing to arrange.
-                            if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text("Arrange") }
-                            TextButton(onClick = onOpenSettings) { Text("Settings") }
+                            if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text(stringResource(Res.string.arrange)) }
+                            TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings)) }
                         }
                     },
                 )
@@ -123,20 +142,20 @@ fun RoomsScreen(
     if (confirmAllOff) {
         AlertDialog(
             onDismissRequest = { confirmAllOff = false },
-            title = { Text("Switch all rooms off?") },
+            title = { Text(stringResource(Res.string.all_off_question)) },
             text = {
                 Text(
-                    if (roomsOn.size == 1) "${roomsOn.first().name} is on." else
-                        "${roomsOn.size} rooms are on: ${roomsOn.joinToString(", ") { it.name }}.",
+                    if (roomsOn.size == 1) stringResource(Res.string.all_off_one, roomsOn.first().name) else
+                        stringResource(Res.string.all_off_many, roomsOn.size, roomsOn.joinToString(", ") { it.name }),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmAllOff = false
                     onAllOff()
-                }) { Text("Switch off") }
+                }) { Text(stringResource(Res.string.switch_off)) }
             },
-            dismissButton = { TextButton(onClick = { confirmAllOff = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmAllOff = false }) { Text(stringResource(Res.string.cancel)) } },
         )
     }
 }
@@ -164,7 +183,7 @@ private fun RoomList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (problem != null) {
-            item(key = "problem") { ProblemCard(problem) }
+            item(key = "problem") { ProblemCard(problem.text()) }
         }
         items(zones, key = { it.key }) { zone ->
             ZoneCard(
@@ -194,6 +213,9 @@ private fun ArrangeList(zones: List<Zone>, onOrderChange: (List<String>) -> Unit
     }
 
     val haptics = LocalHapticFeedback.current
+    // Read here: the accessibility actions are built outside of composition.
+    val moveUp = stringResource(Res.string.move_up)
+    val moveDown = stringResource(Res.string.move_down)
     val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         // By key and not by position, because the hint above the rooms takes the first position in the list.
@@ -208,7 +230,7 @@ private fun ArrangeList(zones: List<Zone>, onOrderChange: (List<String>) -> Unit
     ) {
         item(key = "hint") {
             Text(
-                "Drag the rooms into the order you like. This order is saved on this phone only.",
+                stringResource(Res.string.arrange_rooms_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -222,9 +244,9 @@ private fun ArrangeList(zones: List<Zone>, onOrderChange: (List<String>) -> Unit
                     onDragStopped = { onOrderChange(keys) },
                     // Screen readers cannot drag; they offer these actions instead.
                     actions = buildList {
-                        if (index > 0) add(CustomAccessibilityAction("Move up") { move(index, index - 1); onOrderChange(keys); true })
+                        if (index > 0) add(CustomAccessibilityAction(moveUp) { move(index, index - 1); onOrderChange(keys); true })
                         if (index < shown.lastIndex) {
-                            add(CustomAccessibilityAction("Move down") { move(index, index + 1); onOrderChange(keys); true })
+                            add(CustomAccessibilityAction(moveDown) { move(index, index + 1); onOrderChange(keys); true })
                         }
                     },
                 )
@@ -276,11 +298,11 @@ private fun ReorderableCollectionItemScope.ArrangeRow(
 }
 
 /** The most important problem to show, or null when everything works. */
-internal fun problemText(state: RoomsUiState, searching: Boolean = false): String? = when {
-    !state.serverReachable && searching -> "The Pi does not answer. Looking for it on the network…"
-    !state.serverReachable -> "The Pi cannot be reached. Trying again…"
-    state.rooms?.configRequired == true -> "Set up your rooms in the web interface first."
-    state.rooms?.controllerStatus?.connected == false -> "The Russound controller does not answer."
+internal fun problemText(state: RoomsUiState, searching: Boolean = false): UiText? = when {
+    !state.serverReachable && searching -> uiText(Res.string.problem_searching)
+    !state.serverReachable -> uiText(Res.string.pi_unreachable)
+    state.rooms?.configRequired == true -> uiText(Res.string.problem_config)
+    state.rooms?.controllerStatus?.connected == false -> uiText(Res.string.problem_controller)
     else -> state.commandError
 }
 

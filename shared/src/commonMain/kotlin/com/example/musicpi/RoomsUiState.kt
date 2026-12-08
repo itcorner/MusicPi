@@ -10,7 +10,7 @@ data class RoomsUiState(
     val pending: List<PendingChange> = emptyList(),
     val serverReachable: Boolean = true,
     /** Why the last command failed, or null. */
-    val commandError: String? = null,
+    val commandError: UiText? = null,
 ) {
     /** The server's zones with the pending changes on top, so a control stays where the user put it. */
     val zones: List<Zone>

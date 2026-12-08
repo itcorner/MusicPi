@@ -1,0 +1,3 @@
+/* Texte, die iOS zeigt, wenn MusicPi um eine Berechtigung bittet. */
+"NSFaceIDUsageDescription" = "MusicPi kann nach Face ID fragen, bevor du die Musik änderst, wenn du das in den Einstellungen der App einschaltest.";
+"NSLocalNetworkUsageDescription" = "MusicPi steuert deine Räume über den Pi in deinem Netzwerk.";

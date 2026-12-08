@@ -25,10 +25,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.icon_volume_down
 import musicpi.shared.generated.resources.icon_volume_up
+import musicpi.shared.generated.resources.volume
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A room's volume, 0 to 100 in steps of 2: a wide rounded bar that fills like a level, with the speaker icon and the
@@ -49,6 +51,7 @@ fun VolumeControl(volume: Int, enabled: Boolean, onChange: (Int) -> Unit, onDone
     val current by rememberUpdatedState(volume)
     val change by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
+    val description = stringResource(Res.string.volume)
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -57,7 +60,7 @@ fun VolumeControl(volume: Int, enabled: Boolean, onChange: (Int) -> Unit, onDone
             .clip(RoundedCornerShape(22.dp))
             .background(colors.onSurface.copy(alpha = 0.08f))
             .semantics {
-                contentDescription = "Volume"
+                contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(volume.toFloat(), 0f..100f, steps = 49)
                 if (enabled) setProgress { target -> change(toVolumeStep(target)); done(); true } else disabled()
             }

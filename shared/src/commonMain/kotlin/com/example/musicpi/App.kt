@@ -57,10 +57,21 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.lock_off_prompt
+import musicpi.shared.generated.resources.lock_on_prompt
 import musicpi.shared.generated.resources.nav_radio
 import musicpi.shared.generated.resources.nav_rooms
+import musicpi.shared.generated.resources.not_now
+import musicpi.shared.generated.resources.reinstalled_text
+import musicpi.shared.generated.resources.reinstalled_title
+import musicpi.shared.generated.resources.tab_radio
+import musicpi.shared.generated.resources.tab_rooms
+import musicpi.shared.generated.resources.trust_new
+import musicpi.shared.generated.resources.unlock_prompt
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The settings once they have been read; [server] is null when none was saved yet. */
 private class Saved(val server: Server?, val appLock: Boolean, val theme: ThemeChoice, val roomOrder: List<String>)
@@ -152,7 +163,7 @@ fun App(
                                     // Asks first, so that tapping around cannot turn it off. Turning it off without a screen
                                     // lock needs no question: the app is not locked then anyway.
                                     val confirmed = (!on && !lockAvailable) ||
-                                        deviceLock.confirm(if (on) "Turn on the app lock" else "Turn off the app lock")
+                                        deviceLock.confirm(getString(if (on) Res.string.lock_on_prompt else Res.string.lock_off_prompt))
                                     if (confirmed) {
                                         if (on) appLock.unlock()
                                         settings.setAppLock(on)
@@ -182,7 +193,7 @@ fun App(
                     }
                 }
                 if (locked) {
-                    LockedScreen(unlock = { if (deviceLock.confirm("Unlock MusicPi")) appLock.unlock() })
+                    LockedScreen(unlock = { if (deviceLock.confirm(getString(Res.string.unlock_prompt))) appLock.unlock() })
                 }
             }
         }
@@ -312,8 +323,8 @@ private fun MainTabs(selected: Tab, onSelect: (Tab) -> Unit) {
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            TabItem("Rooms", Res.drawable.nav_rooms, selected == Tab.Rooms) { onSelect(Tab.Rooms) }
-            TabItem("Radio", Res.drawable.nav_radio, selected == Tab.Radio) { onSelect(Tab.Radio) }
+            TabItem(stringResource(Res.string.tab_rooms), Res.drawable.nav_rooms, selected == Tab.Rooms) { onSelect(Tab.Rooms) }
+            TabItem(stringResource(Res.string.tab_radio), Res.drawable.nav_radio, selected == Tab.Radio) { onSelect(Tab.Radio) }
         }
     }
 }
@@ -349,16 +360,19 @@ internal fun listPadding(bars: PaddingValues) =
 private fun ReinstalledDialog(found: FindResult.Reinstalled, onTrust: () -> Unit, onDecline: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDecline,
-        title = { Text("Your Pi was set up again") },
+        title = { Text(stringResource(Res.string.reinstalled_title)) },
         text = {
             Text(
-                "${found.name} now has a new certificate. That happens after it was restored from a backup onto a new " +
-                    "SD card. Compare this fingerprint with the one on the Pi's trust page " +
-                    "(${found.server.url.replace("https://", "http://")}/ca/) before you trust it:\n\n${found.ca.fingerprint}",
+                stringResource(
+                    Res.string.reinstalled_text,
+                    found.name,
+                    "${found.server.url.replace("https://", "http://")}/ca/",
+                    found.ca.fingerprint,
+                ),
             )
         },
-        confirmButton = { TextButton(onClick = onTrust) { Text("Trust the new certificate") } },
-        dismissButton = { TextButton(onClick = onDecline) { Text("Not now") } },
+        confirmButton = { TextButton(onClick = onTrust) { Text(stringResource(Res.string.trust_new)) } },
+        dismissButton = { TextButton(onClick = onDecline) { Text(stringResource(Res.string.not_now)) } },
     )
 }
 

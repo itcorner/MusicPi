@@ -13,6 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.source_number
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SourceSelector(
@@ -23,7 +26,7 @@ fun SourceSelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
     // The room can be set to an input that is disabled on the Pi and therefore not in the list.
-    val selectedName = inputs.find { it.id == selectedId }?.displayName ?: "Source $selectedId"
+    val selectedName = inputs.find { it.id == selectedId }?.displayName ?: stringResource(Res.string.source_number, selectedId)
 
     // The Box anchors the menu to the button.
     Box(modifier = modifier) {

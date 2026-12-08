@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.error_all_off
+import musicpi.shared.generated.resources.error_change_room
 
 /** Holds the state of the rooms screen and survives, for example, rotating the phone. */
 class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
@@ -71,7 +74,7 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.update { it.copy(pending = it.pending - changes.toSet(), commandError = "Could not switch all rooms off.") }
+                _state.update { it.copy(pending = it.pending - changes.toSet(), commandError = uiText(Res.string.error_all_off)) }
             }
         }
     }
@@ -87,7 +90,7 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
                 throw e
             } catch (_: Exception) {
                 _state.update {
-                    it.copy(pending = it.pending - change, commandError = "Could not change ${change.zone.name}.")
+                    it.copy(pending = it.pending - change, commandError = uiText(Res.string.error_change_room, change.zone.name))
                 }
             }
         }

@@ -74,14 +74,50 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.arrange
+import musicpi.shared.generated.resources.arrange_favorites
+import musicpi.shared.generated.resources.arrange_favorites_hint
+import musicpi.shared.generated.resources.change_station
+import musicpi.shared.generated.resources.chosen_stopped
+import musicpi.shared.generated.resources.clear_search
+import musicpi.shared.generated.resources.close
+import musicpi.shared.generated.resources.done
 import musicpi.shared.generated.resources.drag_handle
+import musicpi.shared.generated.resources.favorite_add
+import musicpi.shared.generated.resources.favorite_remove
+import musicpi.shared.generated.resources.favorites
+import musicpi.shared.generated.resources.favorites_count
+import musicpi.shared.generated.resources.favorites_full
 import musicpi.shared.generated.resources.icon_close
 import musicpi.shared.generated.resources.icon_play
 import musicpi.shared.generated.resources.icon_search
 import musicpi.shared.generated.resources.icon_star
 import musicpi.shared.generated.resources.icon_star_border
+import musicpi.shared.generated.resources.keep
+import musicpi.shared.generated.resources.move_down
+import musicpi.shared.generated.resources.move_up
 import musicpi.shared.generated.resources.nav_radio
+import musicpi.shared.generated.resources.no_favorites
+import musicpi.shared.generated.resources.no_favorites_search
+import musicpi.shared.generated.resources.no_players
+import musicpi.shared.generated.resources.no_station_found
+import musicpi.shared.generated.resources.on_tunein
+import musicpi.shared.generated.resources.pi_unreachable
+import musicpi.shared.generated.resources.play
+import musicpi.shared.generated.resources.playing
+import musicpi.shared.generated.resources.playing_now
+import musicpi.shared.generated.resources.remove
+import musicpi.shared.generated.resources.remove_configured
+import musicpi.shared.generated.resources.remove_question
+import musicpi.shared.generated.resources.search_placeholder
+import musicpi.shared.generated.resources.search_unavailable
+import musicpi.shared.generated.resources.searching
+import musicpi.shared.generated.resources.settings
+import musicpi.shared.generated.resources.station_for
+import musicpi.shared.generated.resources.stopped
+import musicpi.shared.generated.resources.tab_radio
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -109,8 +145,8 @@ fun RadioScreen(
             FadingTopBar {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                    title = { ScreenTitle("Radio") },
-                    actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+                    title = { ScreenTitle(stringResource(Res.string.tab_radio)) },
+                    actions = { TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings)) } },
                 )
             }
         },
@@ -126,12 +162,12 @@ fun RadioScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val problem = when {
-                !state.reachable -> "The Pi cannot be reached. Trying again…"
+                !state.reachable -> uiText(Res.string.pi_unreachable)
                 else -> state.error
             }
-            if (problem != null) item(key = "problem") { NoticeCard(problem, error = true) }
+            if (problem != null) item(key = "problem") { NoticeCard(problem.text(), error = true) }
             if (state.playback != null && outputs.isEmpty()) {
-                item(key = "none") { NoticeCard("This Pi has no radio players, or they do not answer right now.", error = false) }
+                item(key = "none") { NoticeCard(stringResource(Res.string.no_players), error = false) }
             }
             items(outputs, key = { it.key }) { output ->
                 OutputCard(
@@ -199,7 +235,7 @@ private fun OutputCard(output: RadioOutput, busy: Boolean, onPlay: () -> Unit, o
                         enabled = output.output.control?.hasStation == true && output.allows("play"),
                         modifier = Modifier.size(52.dp),
                     ) {
-                        Icon(painterResource(Res.drawable.icon_play), contentDescription = "Play")
+                        Icon(painterResource(Res.drawable.icon_play), contentDescription = stringResource(Res.string.play))
                     }
                 }
             }
@@ -210,7 +246,7 @@ private fun OutputCard(output: RadioOutput, busy: Boolean, onPlay: () -> Unit, o
             ) {
                 Icon(painterResource(Res.drawable.nav_radio), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Change station")
+                Text(stringResource(Res.string.change_station))
             }
         }
     }
@@ -225,9 +261,9 @@ private fun NowPlaying(output: RadioOutput) {
         }
         Text(
             text = when {
-                !output.playing -> "Stopped"
+                !output.playing -> stringResource(Res.string.stopped)
                 output.title != null -> output.title!!
-                else -> "Playing"
+                else -> stringResource(Res.string.playing)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -267,7 +303,7 @@ private fun StationSheet(
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<FoundStation>?>(null) }
     var searching by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<UiText?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     val searched = query.trim()
     // A configured stream cannot be added back from the app: removing one is asked first.
@@ -288,7 +324,7 @@ private fun StationSheet(
         searching = true
         search(searched)
             .onSuccess { results = it }
-            .onFailure { results = null; problem = "The TuneIn search is unavailable right now. Try again later." }
+            .onFailure { results = null; problem = uiText(Res.string.search_unavailable) }
         searching = false
     }
 
@@ -305,7 +341,7 @@ private fun StationSheet(
         Column(Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT).padding(horizontal = 20.dp)) {
             SheetHeader(output, onClose = ::close)
             if (arranging) {
-                SectionLabel("Arrange favorites", action = "Done" to { arranging = false })
+                SectionLabel(stringResource(Res.string.arrange_favorites), action = stringResource(Res.string.done) to { arranging = false })
                 ArrangeFavorites(favorites, onMoveFavorite, Modifier.fillMaxWidth().weight(1f))
                 return@Column
             }
@@ -316,12 +352,12 @@ private fun StationSheet(
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
                     singleLine = true,
                     shape = RoundedCornerShape(28.dp),
-                    placeholder = { Text("Search for a station on TuneIn") },
+                    placeholder = { Text(stringResource(Res.string.search_placeholder)) },
                     leadingIcon = { Icon(painterResource(Res.drawable.icon_search), contentDescription = null) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(painterResource(Res.drawable.icon_close), contentDescription = "Clear the search")
+                                Icon(painterResource(Res.drawable.icon_close), contentDescription = stringResource(Res.string.clear_search))
                             }
                         }
                     },
@@ -340,16 +376,16 @@ private fun StationSheet(
                 if (searched.length < MIN_QUERY) {
                     item(key = "favorites") {
                         SectionLabel(
-                            "Favorites",
-                            detail = if (favorites.isEmpty()) null else "${favorites.size} of $MAX_FAVORITES",
-                            action = if (canArrange) "Arrange" to { arranging = true } else null,
+                            stringResource(Res.string.favorites),
+                            detail = if (favorites.isEmpty()) null else stringResource(Res.string.favorites_count, favorites.size, MAX_FAVORITES),
+                            action = if (canArrange) stringResource(Res.string.arrange) to { arranging = true } else null,
                         )
                     }
                     if (favorites.isEmpty()) {
                         item(key = "no-favorites") {
                             Hint(
-                            if (output.canSearch && canAdd) "No favorites on this Pi yet. Search for a station and tap its star."
-                            else "No favorites on this Pi yet.",
+                            if (output.canSearch && canAdd) stringResource(Res.string.no_favorites_search)
+                            else stringResource(Res.string.no_favorites),
                         )
                         }
                     }
@@ -379,13 +415,13 @@ private fun StationSheet(
                         ) { onChoose(RadioCommand.Favorite(station)) }
                     }
                 } else {
-                    item(key = "results") { SectionLabel("On TuneIn") }
+                    item(key = "results") { SectionLabel(stringResource(Res.string.on_tunein)) }
                     if (canAdd && output.favoritesFull) {
-                        item(key = "full") { Hint("Your $MAX_FAVORITES favorites are full. Remove one to add another.") }
+                        item(key = "full") { Hint(stringResource(Res.string.favorites_full, MAX_FAVORITES)) }
                     }
-                    problem?.let { item(key = "problem") { Hint(it, error = true) } }
-                    if (searching && results == null) item(key = "searching") { Hint("Searching\u2026") }
-                    if (results?.isEmpty() == true) item(key = "none") { Hint("No station found for \u201c$searched\u201d.") }
+                    problem?.let { item(key = "problem") { Hint(it.text(), error = true) } }
+                    if (searching && results == null) item(key = "searching") { Hint(stringResource(Res.string.searching)) }
+                    if (results?.isEmpty() == true) item(key = "none") { Hint(stringResource(Res.string.no_station_found, searched)) }
                     items(results.orEmpty(), key = { "found-${it.id}" }) { station ->
                         StationRow(
                             name = station.name,
@@ -412,20 +448,17 @@ private fun StationSheet(
     confirmRemove?.let { station ->
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
-            title = { Text("Remove ${station.name}?") },
+            title = { Text(stringResource(Res.string.remove_question, station.name)) },
             text = {
-                Text(
-                    "This station comes from the Pi's configuration, not from TuneIn. Once removed, it cannot be added " +
-                        "back from the app.",
-                )
+                Text(stringResource(Res.string.remove_configured))
             },
             confirmButton = {
                 TextButton(onClick = {
                     station.key?.let { onFavorite(FavoriteEdit.Remove(it)) }
                     confirmRemove = null
-                }) { Text("Remove") }
+                }) { Text(stringResource(Res.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(stringResource(Res.string.keep)) } },
         )
     }
 }
@@ -446,7 +479,7 @@ private fun SheetHeader(output: RadioOutput, onClose: () -> Unit) {
         StationLogo(output.stationId, output.station ?: output.output.label, 56.dp)
         Column(Modifier.weight(1f)) {
             Text(
-                "Station for ${output.output.label}",
+                stringResource(Res.string.station_for, output.output.label),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { heading() },
@@ -461,7 +494,7 @@ private fun SheetHeader(output: RadioOutput, onClose: () -> Unit) {
             NowPlaying(output)
         }
         FilledTonalIconButton(onClick = onClose, modifier = Modifier.align(Alignment.Top)) {
-            Icon(painterResource(Res.drawable.icon_close), contentDescription = "Close")
+            Icon(painterResource(Res.drawable.icon_close), contentDescription = stringResource(Res.string.close))
         }
     }
 }
@@ -505,6 +538,9 @@ private fun ArrangeFavorites(
     fun send(key: String) = onMove(key, keys.indexOf(key), keys)
 
     val haptics = LocalHapticFeedback.current
+    // Read here: the accessibility actions are built outside of composition.
+    val moveUp = stringResource(Res.string.move_up)
+    val moveDown = stringResource(Res.string.move_down)
     val listState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         // The first move names the row under the finger; it is the one sent when the finger lifts.
@@ -518,7 +554,7 @@ private fun ArrangeFavorites(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "hint") { Hint("Drag the favorites into the order you like. All phones and the web page show this order.") }
+        item(key = "hint") { Hint(stringResource(Res.string.arrange_favorites_hint)) }
         items(shown, key = { it.key!! }) { station ->
             ReorderableItem(reorderState, key = station.key!!) { isDragging ->
                 val index = shown.indexOf(station)
@@ -531,9 +567,9 @@ private fun ArrangeFavorites(
                     },
                     // Screen readers cannot drag; they offer these actions instead.
                     actions = buildList {
-                        if (index > 0) add(CustomAccessibilityAction("Move up") { move(index, index - 1); send(station.key!!); true })
+                        if (index > 0) add(CustomAccessibilityAction(moveUp) { move(index, index - 1); send(station.key!!); true })
                         if (index < shown.lastIndex) {
-                            add(CustomAccessibilityAction("Move down") { move(index, index + 1); send(station.key!!); true })
+                            add(CustomAccessibilityAction(moveDown) { move(index, index + 1); send(station.key!!); true })
                         }
                     },
                 )
@@ -612,7 +648,7 @@ private fun StationRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(if (current) colors.primaryContainer.copy(alpha = 0.55f) else Color.Transparent)
-            .clickable(onClickLabel = "Play", onClick = onClick)
+            .clickable(onClickLabel = stringResource(Res.string.play), onClick = onClick)
             .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -622,7 +658,7 @@ private fun StationRow(
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (current) {
                 Text(
-                    if (playing) "Playing now" else "Chosen, stopped",
+                    if (playing) stringResource(Res.string.playing_now) else stringResource(Res.string.chosen_stopped),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.primary,
@@ -641,7 +677,7 @@ private fun StationRow(
             ) {
                 Icon(
                     painterResource(if (star.starred) Res.drawable.icon_star else Res.drawable.icon_star_border),
-                    contentDescription = if (star.starred) "Remove $name from the favorites" else "Add $name to the favorites",
+                    contentDescription = if (star.starred) stringResource(Res.string.favorite_remove, name) else stringResource(Res.string.favorite_add, name),
                     // Not a favorite yet: an outline in a dimmer gold. A favorite: filled, bright gold.
                     tint = when {
                         !star.enabled -> colors.onSurfaceVariant.copy(alpha = 0.38f)

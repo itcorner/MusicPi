@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.source_label
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ZoneCard(
@@ -54,7 +57,7 @@ fun ZoneCard(
                 SwipeSwitch(checked = zone.power, onCheckedChange = onPowerChange)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Source:")
+                Text(stringResource(Res.string.source_label))
                 SourceSelector(inputs = inputs, selectedId = zone.source, onSelect = onSourceChange)
             }
             VolumeControl(

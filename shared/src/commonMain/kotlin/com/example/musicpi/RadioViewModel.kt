@@ -3,6 +3,7 @@ package com.example.musicpi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.ktor.client.plugins.ClientRequestException
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.random.Random
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.error_favorites_failed
+import musicpi.shared.generated.resources.error_favorites_no_answer
+import musicpi.shared.generated.resources.error_output_failed
+import musicpi.shared.generated.resources.error_output_no_answer
 
 /** What the radio screen shows. */
 data class RadioUiState(
@@ -24,7 +29,7 @@ data class RadioUiState(
     /** Outputs with a command on its way, by [RadioOutput.key]. */
     val busy: Set<String> = emptySet(),
     /** Why the last command failed, or null. */
-    val error: String? = null,
+    val error: UiText? = null,
     /**
      * Favorites being added (true) or removed (false), by key, until the Pi has done it: the stars show the wanted
      * state at once.
@@ -91,12 +96,12 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
             try {
                 val status = followed(output) { current -> api.send(current, command, newKey()) }
                 if (status != "applied") {
-                    _state.update { it.copy(error = "${output.output.label}: the Pi could not do that ($status).") }
+                    _state.update { it.copy(error = uiText(Res.string.error_output_failed, output.output.label, status)) }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.update { it.copy(error = "${output.output.label}: no answer from the Pi. Try again.") }
+                _state.update { it.copy(error = uiText(Res.string.error_output_no_answer, output.output.label)) }
             } finally {
                 refresh()
                 _state.update { it.copy(busy = it.busy - output.key) }
@@ -142,11 +147,11 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
         try {
             val output = _state.value.playback?.outputs?.firstOrNull { it.key == shown.key } ?: shown
             val status = followed(output) { current -> api.editFavorites(current, edit, newKey()) }
-            if (status != "applied") _state.update { it.copy(error = "Favorites: the Pi could not do that ($status).") }
+            if (status != "applied") _state.update { it.copy(error = uiText(Res.string.error_favorites_failed, status)) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.update { it.copy(error = "Favorites: no answer from the Pi. Try again.") }
+            _state.update { it.copy(error = uiText(Res.string.error_favorites_no_answer)) }
         } finally {
             refresh()
         }

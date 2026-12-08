@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -35,12 +38,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlin.math.sin
-import kotlin.math.cos
 import kotlin.math.PI
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.aspectRatio
+import kotlin.math.cos
+import kotlin.math.sin
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.find_my_pi
+import musicpi.shared.generated.resources.setup_1
+import musicpi.shared.generated.resources.setup_2
+import musicpi.shared.generated.resources.setup_3
+import musicpi.shared.generated.resources.setup_4
+import musicpi.shared.generated.resources.setup_title
+import musicpi.shared.generated.resources.welcome_later
+import musicpi.shared.generated.resources.welcome_text
+import musicpi.shared.generated.resources.welcome_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The first start, before any Pi was chosen: what MusicPi does and how the setup goes. Fits on one screen: the
@@ -57,23 +68,23 @@ fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
                 WelcomeArt(Modifier.heightIn(max = 260.dp).fillMaxHeight().aspectRatio(1f))
             }
             Text(
-                "Welcome to MusicPi",
+                stringResource(Res.string.welcome_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                "Control the rooms and the radio of your Russound system from this phone.",
+                stringResource(Res.string.welcome_text),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
             )
             SetupSteps()
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Find my Pi") }
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(Res.string.find_my_pi)) }
             Text(
-                "You can change the Pi, the appearance and the app lock later in Settings.",
+                stringResource(Res.string.welcome_later),
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -93,15 +104,15 @@ private fun SetupSteps() {
     ) {
         Column(Modifier.background(gradients.card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "How the setup works",
+                stringResource(Res.string.setup_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() },
             )
-            Step(1, "Connect this phone to the same Wi-Fi as your Pi.")
-            Step(2, "Choose your Pi. MusicPi finds it by itself, or you enter its address.")
-            Step(3, "Confirm it: compare the fingerprint with the one on the Pi's trust page.")
-            Step(4, "Your rooms appear. MusicPi finds the Pi again, even at a new address.")
+            Step(1, stringResource(Res.string.setup_1))
+            Step(2, stringResource(Res.string.setup_2))
+            Step(3, stringResource(Res.string.setup_3))
+            Step(4, stringResource(Res.string.setup_4))
         }
     }
 }

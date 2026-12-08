@@ -24,6 +24,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.locked_text
+import musicpi.shared.generated.resources.locked_title
+import musicpi.shared.generated.resources.unlock
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown on top of the app while it is locked. Asks for the phone's unlock right away, and again on a tap.
@@ -63,13 +68,13 @@ fun LockedScreen(unlock: suspend () -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("MusicPi is locked", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.locked_title), style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Unlock with your fingerprint, face or the phone's PIN.",
+            stringResource(Res.string.locked_text),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Button(onClick = ::ask, enabled = !asking) { Text("Unlock") }
+        Button(onClick = ::ask, enabled = !asking) { Text(stringResource(Res.string.unlock)) }
     }
 }
 

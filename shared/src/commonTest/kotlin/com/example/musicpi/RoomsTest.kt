@@ -1,6 +1,9 @@
 package com.example.musicpi
 
 import kotlinx.serialization.json.Json
+import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.error_change_room
+import musicpi.shared.generated.resources.pi_unreachable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -49,10 +52,10 @@ class RoomsTest {
 
     @Test
     fun showsTheMostImportantProblem() {
-        val state = RoomsUiState(rooms = rooms, commandError = "Could not change Kitchen.")
+        val state = RoomsUiState(rooms = rooms, commandError = uiText(Res.string.error_change_room, "Kitchen"))
         assertNull(problemText(state.copy(commandError = null)))
-        assertEquals("Could not change Kitchen.", problemText(state))
-        assertEquals("The Pi cannot be reached. Trying again…", problemText(state.copy(serverReachable = false)))
+        assertEquals(uiText(Res.string.error_change_room, "Kitchen"), problemText(state))
+        assertEquals(uiText(Res.string.pi_unreachable), problemText(state.copy(serverReachable = false)))
     }
 
     @Test
