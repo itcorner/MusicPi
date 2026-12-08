@@ -8,6 +8,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -28,11 +30,27 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
     private val _state = MutableStateFlow(RadioUiState())
     val state: StateFlow<RadioUiState> = _state.asStateFlow()
 
-    /** Runs until cancelled; the caller runs it only while the screen is visible. */
+    /**
+     * Runs until cancelled; the caller runs it only while the screen is visible. Loads again when the Pi reports a
+     * radio change, at most every [MIN_REFRESH_MS]; without the event stream, every [FALLBACK_REFRESH_MS].
+     */
     suspend fun follow() {
         while (true) {
             refresh()
-            delay(REFRESH_MS)
+            try {
+                // Filtered before conflating, so a rooms change cannot replace a waiting radio change.
+                api.changes().filter { it != PiChange.Rooms }.conflate().collect {
+                    refresh()
+                    // The Pi sends radio changes every few seconds even without a change; this keeps the phone idle in
+                    // between. Changes made in the app are loaded right after the command (see send).
+                    delay(MIN_REFRESH_MS)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No event stream: load now and then, and try the stream again.
+                delay(FALLBACK_REFRESH_MS)
+            }
         }
     }
 
@@ -105,7 +123,8 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
     override fun onCleared() = api.close()
 
     private companion object {
-        const val REFRESH_MS = 3_000L
+        const val MIN_REFRESH_MS = 5_000L
+        const val FALLBACK_REFRESH_MS = 10_000L
         const val POLL_MS = 1_000L
         const val FOLLOW_LIMIT_MS = 30_000L
 

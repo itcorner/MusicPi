@@ -90,4 +90,12 @@ class PlaybackTest {
         assertEquals("R", initials("Radio"))
         assertEquals("♪", initials(" "))
     }
+
+    @Test
+    fun readsWhatThePisEventStreamReports() {
+        assertEquals(PiChange.Playback, PiChange.of("playback-change", """{"event": "playback-change", "revision": 8}"""))
+        assertEquals(PiChange.Rooms, PiChange.of("state-change", """{"revision": 7, "epoch": "f3a8"}"""))
+        assertEquals(PiChange.Rooms, PiChange.of(null, """{"revision": 7}"""), "an event without a name is a rooms change")
+        assertEquals(null, PiChange.of(null, null), "signs of life are not changes")
+    }
 }

@@ -141,3 +141,24 @@ fun tuneInLogoId(stationId: String?): String? = stationId?.takeIf { Regex("s[0-9
 
 /** Operation states after which nothing changes any more. */
 internal val finishedStates = setOf("applied", "failed", "expired", "superseded", "outcome_unknown")
+
+/** What the Pi's event stream (`GET /api/events`) reports. */
+enum class PiChange {
+    /** The stream (re)connected: anything may have changed meanwhile. */
+    Connected,
+
+    /** Rooms changed: power, source, volume or the configuration (`state-change`). */
+    Rooms,
+
+    /** A radio player changed (`playback-change`). The Pi currently sends one every few seconds, also without a change. */
+    Playback;
+
+    companion object {
+        /** Null for signs of life without data. Unknown kinds count as rooms changes, as older Pis send no name. */
+        fun of(name: String?, data: String?): PiChange? = when {
+            data == null -> null
+            name == "playback-change" -> Playback
+            else -> Rooms
+        }
+    }
+}

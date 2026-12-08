@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +26,9 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
         while (true) {
             if (refresh()) {
                 try {
-                    api.changes().collect { refresh() }
+                    // Radio changes come every few seconds and do not concern the rooms: loading the rooms for each of
+                    // them kept the phone busy all the time.
+                    api.changes().filter { it != PiChange.Playback }.collect { if (it == PiChange.Rooms) refresh() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

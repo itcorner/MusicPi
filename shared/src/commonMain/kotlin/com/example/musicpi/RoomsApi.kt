@@ -54,10 +54,10 @@ class RoomsApi(server: Server) {
         }.body()
 
     /**
-     * Emits once connected and then whenever something changed, so the caller should load [rooms] again.
-     * Ends when the server closes the stream, which it does every five minutes.
+     * Emits [PiChange.Connected] once connected, then what changed. Ends when the server closes the stream, which it
+     * does every five minutes. Signs of life (`: ping`) are not passed on.
      */
-    fun changes(): Flow<Unit> = channelFlow {
+    fun changes(): Flow<PiChange> = channelFlow {
         client.sse(
             urlString = "$serverUrl/api/events",
             request = {
@@ -68,8 +68,8 @@ class RoomsApi(server: Server) {
                 }
             },
         ) {
-            send(Unit)
-            incoming.collect { send(Unit) }
+            send(PiChange.Connected)
+            incoming.collect { event -> PiChange.of(event.event, event.data)?.let { send(it) } }
         }
     }.conflate()
 
