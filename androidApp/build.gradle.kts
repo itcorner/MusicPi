@@ -28,11 +28,27 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.musicpi"
+        // The ID people install the app under. It must never change after a release: a new ID is a different app.
+        // The Kotlin code keeps its package (namespace above); only this ID is visible.
+        applicationId = "io.github.itcorner.musicpi"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
+        // Raise versionCode by one for every release; versionName is what people see.
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.9.0"
+    }
+    signingConfigs {
+        // The release key stays outside the repository. Set these four as environment variables (as the GitHub
+        // workflow does) or in ~/.gradle/gradle.properties. Without them the release build is left unsigned.
+        val keystore = releaseSetting("MUSICPI_KEYSTORE")
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = releaseSetting("MUSICPI_KEYSTORE_PASSWORD")
+                keyAlias = releaseSetting("MUSICPI_KEY_ALIAS")
+                keyPassword = releaseSetting("MUSICPI_KEY_PASSWORD")
+            }
+        }
     }
     packaging {
         resources {
@@ -40,8 +56,14 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // So a debug build from Android Studio and an installed release can be on the same phone.
+            applicationIdSuffix = ".debug"
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -56,3 +78,7 @@ android {
         compose = true
     }
 }
+
+/** A release signing setting from a Gradle property or, failing that, an environment variable of the same name. */
+fun releaseSetting(name: String): String? =
+    providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull

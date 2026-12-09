@@ -1,0 +1,88 @@
+# Builds and tests the Android app on every push and pull request. A version tag (v0.9.0) also builds the signed
+# release APK and publishes it as a GitHub release.
+#
+# Release signing needs four repository secrets (Settings > Secrets and variables > Actions):
+#   MUSICPI_KEYSTORE_BASE64    the release keystore, base64-encoded (base64 -i musicpi-release.jks | pbcopy)
+#   MUSICPI_KEYSTORE_PASSWORD  its password
+#   MUSICPI_KEY_ALIAS          the key's alias in it
+#   MUSICPI_KEY_PASSWORD       the key's password
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test and build
+        run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check that the tag matches the app's version
+        run: |
+          version=$(sed -nE 's/^ *versionName = "(.*)"/\1/p' androidApp/build.gradle.kts)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version in androidApp/build.gradle.kts"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build the signed release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MUSICPI_KEYSTORE_BASE64 }}
+          MUSICPI_KEYSTORE_PASSWORD: ${{ secrets.MUSICPI_KEYSTORE_PASSWORD }}
+          MUSICPI_KEY_ALIAS: ${{ secrets.MUSICPI_KEY_ALIAS }}
+          MUSICPI_KEY_PASSWORD: ${{ secrets.MUSICPI_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The secret MUSICPI_KEYSTORE_BASE64 is missing; see the top of this workflow"
+            exit 1
+          fi
+          export MUSICPI_KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$MUSICPI_KEYSTORE"
+          ./gradlew :androidApp:assembleRelease
+          rm "$MUSICPI_KEYSTORE"
+
+      - name: Check the signature
+        run: |
+          apk=androidApp/build/outputs/apk/release/androidApp-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk"
+          cp "$apk" "MusicPi-$VERSION.apk"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A tag with a suffix (v1.0.0-rc.1) becomes a pre-release.
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "MusicPi-$VERSION.apk" \
+            --title "MusicPi $VERSION" --generate-notes $prerelease

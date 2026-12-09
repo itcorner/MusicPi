@@ -36,6 +36,15 @@ Compose Multiplatform.
 - **Languages:** English and German, following the phone's language.
 - Light and dark appearance, portrait only.
 
+## Installing
+
+**Android:** download `MusicPi-<version>.apk` from the [releases](https://github.com/itcorner/MusicPi/releases) on the
+phone and open it. Android asks once to allow installing apps from the browser. To be told about new versions, add
+the repository in [Obtainium](https://github.com/ImranR98/Obtainium); Android does not update an app installed this
+way by itself.
+
+**iOS:** build it yourself with Xcode, see [iOS](#ios) below.
+
 ## Requirements
 
 - A Raspberry Pi running MPDRussoundPi, reachable from the phone's network. The radio features need its playback
@@ -53,6 +62,24 @@ JDK; the one that comes with Android Studio works:
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # macOS
 ./gradlew :androidApp:assembleDebug
 ```
+
+### Android release
+
+A release build is shrunk with R8 and signed with the release key, which stays outside the repository. Gradle reads
+four settings from environment variables or `~/.gradle/gradle.properties`: `MUSICPI_KEYSTORE` (path of the keystore),
+`MUSICPI_KEYSTORE_PASSWORD`, `MUSICPI_KEY_ALIAS` and `MUSICPI_KEY_PASSWORD`. Without them the release APK is unsigned.
+
+```sh
+./gradlew :androidApp:assembleRelease    # androidApp/build/outputs/apk/release/androidApp-release.apk
+```
+
+To publish a release: raise `versionCode` by one and set `versionName` in
+[androidApp/build.gradle.kts](androidApp/build.gradle.kts), commit, and push a tag `v<versionName>`, such as `v0.9.0`.
+The [Android workflow](.github/workflows/android.yml) builds the signed APK and publishes it as a GitHub release; it
+needs the key as repository secrets (see the top of the workflow). Every update must be signed with the same key:
+keep the keystore and its password backed up, because without them the installed apps cannot be updated anymore.
+
+Debug builds install as `io.github.itcorner.musicpi.debug`, so they sit next to an installed release.
 
 ### iOS
 
