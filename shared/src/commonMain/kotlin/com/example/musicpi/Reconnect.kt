@@ -1,5 +1,6 @@
 package com.example.musicpi
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -85,7 +86,8 @@ internal fun ReconnectDialog(
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
-                Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                // Grows smoothly when the time without an answer and the hint appear, rather than jumping.
+                Modifier.animateContentSize().padding(horizontal = 24.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

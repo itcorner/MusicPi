@@ -12,7 +12,7 @@
     <string name="play">Abspielen</string>
     <string name="connect">Verbinden</string>
     <string name="reconnect_connecting">Verbinde mit deinem Pi …</string>
-    <string name="reconnect_searching">Suche deinen Pi im Netzwerk …</string>
+    <string name="reconnect_searching">Suche deinen Pi …</string>
     <string name="reconnect_no_answer">Keine Antwort seit %1$s</string>
     <string name="reconnect_hint">Ist dieses Handy im selben WLAN wie der Pi oder per VPN mit deinem Heimnetz verbunden? In den Einstellungen kannst du den Pi auswählen oder seine Adresse eingeben.</string>
     <string name="try_again">Wiederholen</string>
