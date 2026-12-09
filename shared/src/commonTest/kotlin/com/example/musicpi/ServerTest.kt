@@ -38,19 +38,24 @@ class ServerTest {
 
     @Test
     fun prefersTheAnnouncedNameAndFallsBackToTheAddress() {
-        fun urls(announced: String?, ip: String?) = foundServer("musicpi", announced, ip, 443)?.urls
+        fun urls(announced: String?, ip: String?) = foundServer("musicpi", announced, listOfNotNull(ip), 443)?.urls
         assertEquals(listOf("https://musicpi.local", "https://192.168.1.5"), urls("https://musicpi.local", "192.168.1.5"))
         assertEquals(listOf("https://192.168.1.5"), urls("not an address", "192.168.1.5"))
         assertEquals(listOf("https://192.168.1.5"), urls("http://musicpi.local", "192.168.1.5"), "never unencrypted")
         assertNull(urls(null, null))
+        assertEquals(
+            listOf("https://musicpi.local", "https://192.168.1.97", "https://192.168.1.105"),
+            foundServer("musicpi", "https://musicpi.local", listOf("192.168.1.97", "192.168.1.105"), 443)?.urls,
+            "every address of a Pi on Ethernet and Wi-Fi",
+        )
     }
 
     @Test
     fun keepsOnlyAValidAnnouncedId() {
         val id = "0123456789abcdef0123456789abcdef"
-        assertEquals(id, foundServer("musicpi", "https://musicpi.local", null, 443, announcedId = id)?.installationId)
+        assertEquals(id, foundServer("musicpi", "https://musicpi.local", emptyList(), 443, announcedId = id)?.installationId)
         for (bad in listOf(null, "", "XYZ", id.uppercase(), id + "0")) {
-            assertNull(foundServer("musicpi", "https://musicpi.local", null, 443, announcedId = bad)?.installationId, bad)
+            assertNull(foundServer("musicpi", "https://musicpi.local", emptyList(), 443, announcedId = bad)?.installationId, bad)
         }
     }
 
