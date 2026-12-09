@@ -35,7 +35,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // Raise versionCode by one for every release; versionName is what people see.
         versionCode = 1
-        versionName = "0.9.0"
+        versionName = "0.9.0-rc.1"
     }
     signingConfigs {
         // The release key stays outside the repository. Set these four as environment variables (as the GitHub
