@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +57,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.TimeSource
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.lock_off_prompt
 import musicpi.shared.generated.resources.lock_on_prompt
@@ -173,7 +176,9 @@ fun App(
                             connect = { url -> connect(url, saved = server) },
                             onSave = { newServer ->
                                 scope.launch {
-                                    settings.setServer(newServer)
+                                    // The same Pi (same confirmed CA) keeps the other addresses it is known at.
+                                    val samePi = server?.ca != null && newServer.ca == server.ca
+                                    settings.setServer(if (samePi) newServer.withAddresses(server.allUrls) else newServer)
                                     settingsOpen = false
                                 }
                             },
@@ -227,42 +232,85 @@ private fun ConnectedRooms(
         if (answeredId != null && answeredId != server.installationId) onServerChange(server.copy(installationId = answeredId))
     }
 
+    val current by rememberUpdatedState(server)
+    val unreachable = state.connection == Connection.Unreachable
+
+    // Learns the Pi's other addresses from its announcements while it answers (for a short while after each
+    // connection, to spare the battery), so they can be tried directly later, also over a VPN.
+    LaunchedEffect(state.connection == Connection.Connected, server.url, lifecycleOwner) {
+        if (state.connection != Connection.Connected || server.ca == null || server.installationId == null) return@LaunchedEffect
+        withTimeoutOrNull(LEARN_ADDRESSES_MS) {
+            discovery.collect { found ->
+                val urls = found.filter { it.installationId == current.installationId }.flatMap { it.urls }
+                val learned = current.withAddresses(urls)
+                if (learned != current) onServerChange(learned)
+            }
+        }
+    }
+
+    // While the Pi does not answer, its other addresses are tried directly, without waiting for announcements: this is
+    // what finds it over a VPN or on a network that blocks announcements. Only the confirmed CA (or, for a Pi the phone
+    // trusts by itself, the installation ID) makes an address count as the same Pi.
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(unreachable, server, attempt, lifecycleOwner) {
+        if (!unreachable || server.addresses.isEmpty()) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                for (url in server.addresses) {
+                    val rooms = withTimeoutOrNull(PROBE_TIMEOUT_MS) { answer(Server(url, server.ca)) } ?: continue
+                    val sameId = server.installationId == null || rooms.installationId == server.installationId
+                    if (server.ca != null || (sameId && server.installationId != null)) {
+                        onServerChange(server.movedTo(url).copy(installationId = rooms.installationId ?: server.installationId))
+                        return@repeatOnLifecycle
+                    }
+                }
+                delay(PROBE_EVERY_MS)
+            }
+        }
+    }
+
     // When the Pi stops answering for a while, it is looked for on the network: at another address it is switched
     // to without asking if its certificate comes from the CA the user confirmed; a reinstalled Pi is asked about.
     var searching by remember { mutableStateOf(false) }
     var reinstalled by remember { mutableStateOf<FindResult.Reinstalled?>(null) }
     var declined by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(state.serverReachable, server, lifecycleOwner) {
+    LaunchedEffect(unreachable, server, lifecycleOwner) {
         searching = false
-        if (state.serverReachable) return@LaunchedEffect
+        if (!unreachable) return@LaunchedEffect
         delay(SEARCH_AFTER_MS)
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             searching = true
             discovery.collectLatest { found ->
                 when (val result = findAgain(server, found)) {
-                    is FindResult.Moved -> if (result.server.url != server.url) onServerChange(result.server)
+                    is FindResult.Moved -> if (result.server.url != server.url) {
+                        onServerChange(server.movedTo(result.server.url).copy(installationId = result.server.installationId))
+                    }
                     is FindResult.Reinstalled -> if (reinstalled == null && declined != result.ca.fingerprint) reinstalled = result
                     FindResult.NotFound -> Unit
                 }
             }
         }
     }
-    reinstalled?.let { found ->
-        ReinstalledDialog(
-            found = found,
-            onTrust = {
-                reinstalled = null
-                onServerChange(found.server)
-            },
-            onDecline = {
-                declined = found.ca.fingerprint
-                reinstalled = null
-            },
-        )
+
+    // The reconnect dialog: at once when the Pi does not answer, after a moment while it is only being checked, so
+    // that coming back to the app does not flash it when the Pi answers right away.
+    var checkingLong by remember { mutableStateOf(false) }
+    LaunchedEffect(state.connection) {
+        checkingLong = false
+        if (state.connection == Connection.Checking) {
+            delay(SHOW_CHECKING_AFTER_MS)
+            checkingLong = true
+        }
     }
+    var noAnswerSince by remember { mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null) }
+    LaunchedEffect(unreachable) { noAnswerSince = if (unreachable) noAnswerSince ?: TimeSource.Monotonic.markNow() else null }
+    val showReconnect = reinstalled == null && (unreachable || (state.connection == Connection.Checking && checkingLong))
 
     // Rooms and Radio share the tabs at the bottom.
     val bottomBar = @Composable { MainTabs(tab, onSelect = onTabChange) }
+    Box {
+    // Always this box, only its modifier changes: the screen keeps its state (scroll position, open sheets) behind the dialog.
+    Box(if (showReconnect) Modifier.blur(4.dp).clearAndSetSemantics {} else Modifier) {
     if (tab == Tab.Radio) {
         val radio = viewModel(key = "radio ${server.url} ${server.ca?.fingerprint}") { RadioViewModel(RoomsApi(server)) }
         val radioState by radio.state.collectAsStateWithLifecycle()
@@ -281,7 +329,6 @@ private fun ConnectedRooms(
     } else {
         RoomsScreen(
             state = state,
-            searching = searching,
             order = roomOrder,
             onOrderChange = onRoomOrderChange,
             onPowerChange = viewModel::setPower,
@@ -290,6 +337,34 @@ private fun ConnectedRooms(
             onAllOff = viewModel::allOff,
             onOpenSettings = onOpenSettings,
             bottomBar = bottomBar,
+        )
+    }
+    }
+    if (showReconnect) {
+        ReconnectDialog(
+            connection = state.connection,
+            searching = searching,
+            addresses = server.allUrls,
+            since = noAnswerSince,
+            onRetry = {
+                viewModel.retry()
+                attempt++
+            },
+            onOpenSettings = onOpenSettings,
+        )
+    }
+    }
+    reinstalled?.let { found ->
+        ReinstalledDialog(
+            found = found,
+            onTrust = {
+                reinstalled = null
+                onServerChange(found.server.withAddresses(server.allUrls))
+            },
+            onDecline = {
+                declined = found.ca.fingerprint
+                reinstalled = null
+            },
         )
     }
 }
@@ -388,3 +463,13 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
 
 /** How long the Pi may not answer before it is looked for at another address. */
 private const val SEARCH_AFTER_MS = 10_000L
+
+/** While the Pi does not answer, how often its other addresses are tried, and how long each may take. */
+private const val PROBE_EVERY_MS = 5_000L
+private const val PROBE_TIMEOUT_MS = 4_000L
+
+/** How long the announcements are listened to after connecting, to learn the Pi's other addresses. */
+private const val LEARN_ADDRESSES_MS = 30_000L
+
+/** How long checking may take before the reconnect dialog shows. */
+private const val SHOW_CHECKING_AFTER_MS = 1_000L

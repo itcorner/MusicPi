@@ -14,8 +14,23 @@ data class Server(
      * address; trust still comes only from [ca].
      */
     val installationId: String? = null,
+    /**
+     * Other addresses of the same Pi: where it answered before and what it announced, such as its IP addresses next
+     * to `musicpi.local`. When [url] does not answer they are tried directly, without the announcements, which do not
+     * pass through a VPN or a network that blocks them. Trust still comes only from [ca].
+     */
+    val addresses: List<String> = emptyList(),
 ) {
     val trust: Trust get() = if (ca == null) Trust.System else Trust.Only(ca)
+
+    /** [url] first, then the [addresses]. */
+    val allUrls: List<String> get() = (listOf(url) + addresses).distinct()
+
+    /** The same Pi, also remembering [urls]. */
+    fun withAddresses(urls: List<String>): Server = copy(addresses = (addresses + urls).distinct() - url)
+
+    /** The same Pi at [newUrl], keeping the address it had until now among the others. */
+    fun movedTo(newUrl: String): Server = copy(url = newUrl, addresses = (allUrls - newUrl))
 }
 
 /** A certificate authority (CA): whoever holds its key can issue certificates for the Pi's address. */

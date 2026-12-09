@@ -53,4 +53,19 @@ class ServerTest {
             assertNull(foundServer("musicpi", "https://musicpi.local", null, 443, announcedId = bad)?.installationId, bad)
         }
     }
+
+    @Test
+    fun remembersEveryAddressOfThePiOnce() {
+        val server = Server("https://musicpi.local").withAddresses(listOf("https://musicpi.local", "https://192.168.1.5"))
+        assertEquals(listOf("https://192.168.1.5"), server.addresses, "the main address is not repeated")
+        assertEquals(server, server.withAddresses(listOf("https://192.168.1.5")))
+        assertEquals(listOf("https://musicpi.local", "https://192.168.1.5"), server.allUrls)
+    }
+
+    @Test
+    fun keepsTheOldAddressWhenThePiAnswersAtAnother() {
+        val moved = Server("https://musicpi.local", addresses = listOf("https://192.168.1.5", "https://10.0.0.5")).movedTo("https://192.168.1.5")
+        assertEquals("https://192.168.1.5", moved.url)
+        assertEquals(listOf("https://musicpi.local", "https://10.0.0.5"), moved.addresses)
+    }
 }

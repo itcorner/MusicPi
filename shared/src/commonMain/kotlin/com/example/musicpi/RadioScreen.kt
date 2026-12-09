@@ -102,7 +102,6 @@ import musicpi.shared.generated.resources.no_favorites_search
 import musicpi.shared.generated.resources.no_players
 import musicpi.shared.generated.resources.no_station_found
 import musicpi.shared.generated.resources.on_tunein
-import musicpi.shared.generated.resources.pi_unreachable
 import musicpi.shared.generated.resources.play
 import musicpi.shared.generated.resources.playing
 import musicpi.shared.generated.resources.playing_now
@@ -161,10 +160,8 @@ fun RadioScreen(
             contentPadding = listPadding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val problem = when {
-                !state.reachable -> uiText(Res.string.pi_unreachable)
-                else -> state.error
-            }
+            // A Pi that does not answer is shown by the reconnect dialog in front of this screen.
+            val problem = state.error
             if (problem != null) item(key = "problem") { NoticeCard(problem.text(), error = true) }
             if (state.playback != null && outputs.isEmpty()) {
                 item(key = "none") { NoticeCard(stringResource(Res.string.no_players), error = false) }

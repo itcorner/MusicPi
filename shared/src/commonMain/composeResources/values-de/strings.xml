@@ -11,7 +11,11 @@
     <string name="back">Zurück</string>
     <string name="play">Abspielen</string>
     <string name="connect">Verbinden</string>
-    <string name="pi_unreachable">Der Pi ist nicht erreichbar. Neuer Versuch läuft …</string>
+    <string name="reconnect_connecting">Verbinde mit deinem Pi …</string>
+    <string name="reconnect_searching">Suche deinen Pi im Netzwerk …</string>
+    <string name="reconnect_no_answer">Keine Antwort seit %1$s</string>
+    <string name="reconnect_hint">Ist dieses Handy im selben WLAN wie der Pi oder per VPN mit deinem Heimnetz verbunden? In den Einstellungen kannst du den Pi auswählen oder seine Adresse eingeben.</string>
+    <string name="try_again">Wiederholen</string>
     <string name="tab_rooms">Räume</string>
     <string name="tab_radio">Radio</string>
     <string name="arrange_rooms_title">Räume anordnen</string>
@@ -21,7 +25,6 @@
     <string name="all_off_one">%1$s ist eingeschaltet.</string>
     <string name="all_off_many">%1$d Räume sind eingeschaltet: %2$s.</string>
     <string name="switch_off">Ausschalten</string>
-    <string name="problem_searching">Der Pi antwortet nicht. Er wird im Netzwerk gesucht …</string>
     <string name="problem_config">Richte die Räume zuerst in der Weboberfläche ein.</string>
     <string name="problem_controller">Der Russound-Controller antwortet nicht.</string>
     <string name="error_all_off">Die Räume konnten nicht ausgeschaltet werden.</string>

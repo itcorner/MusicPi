@@ -11,7 +11,11 @@
     <string name="back">Back</string>
     <string name="play">Play</string>
     <string name="connect">Connect</string>
-    <string name="pi_unreachable">The Pi cannot be reached. Trying again…</string>
+    <string name="reconnect_connecting">Connecting to your Pi…</string>
+    <string name="reconnect_searching">Looking for your Pi on the network…</string>
+    <string name="reconnect_no_answer">No answer for %1$s</string>
+    <string name="reconnect_hint">Is this phone on the same Wi-Fi as the Pi, or connected to your home network by VPN? Under Settings you can choose the Pi or enter its address.</string>
+    <string name="try_again">Try again</string>
     <string name="tab_rooms">Rooms</string>
     <string name="tab_radio">Radio</string>
     <string name="arrange_rooms_title">Arrange rooms</string>
@@ -21,7 +25,6 @@
     <string name="all_off_one">%1$s is on.</string>
     <string name="all_off_many">%1$d rooms are on: %2$s.</string>
     <string name="switch_off">Switch off</string>
-    <string name="problem_searching">The Pi does not answer. Looking for it on the network…</string>
     <string name="problem_config">Set up your rooms in the web interface first.</string>
     <string name="problem_controller">The Russound controller does not answer.</string>
     <string name="error_all_off">Could not switch all rooms off.</string>

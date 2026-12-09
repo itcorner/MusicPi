@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -158,64 +159,71 @@ private fun WelcomeArt(modifier: Modifier = Modifier) {
                 center = center + Offset((cos(angle) * r).toFloat(), (sin(angle) * r).toFloat()),
             )
         }
-        // The tile: a soft shadow, then navy with light from above and a fine light edge.
-        val tile = radius * 1.0f
-        val corner = CornerRadius(tile * 0.24f)
-        val tileTopLeft = center - Offset(tile / 2, tile / 2)
-        // A soft shadow: layers that grow and fade, slightly below the tile.
-        for (layer in 1..6) {
-            val spread = tile * 0.012f * layer
-            drawRoundRect(
-                Color.Black.copy(alpha = 0.035f),
-                topLeft = tileTopLeft + Offset(-spread, tile * 0.04f - spread),
-                size = Size(tile + spread * 2, tile + spread * 2),
-                cornerRadius = CornerRadius(corner.x + spread),
-            )
-        }
+        drawAppTile(center, tile = radius * 1.0f)
+    }
+}
+
+/**
+ * The app icon's tile, [tile] wide and centred on [center]: a soft shadow, navy with light from above and a fine
+ * light edge, and the favicon's three bars. Shared by the welcome screen and the reconnect dialog.
+ */
+internal fun DrawScope.drawAppTile(center: Offset, tile: Float) {
+    // The tile: a soft shadow, then navy with light from above and a fine light edge.
+    val corner = CornerRadius(tile * 0.24f)
+    val tileTopLeft = center - Offset(tile / 2, tile / 2)
+    // A soft shadow: layers that grow and fade, slightly below the tile.
+    for (layer in 1..6) {
+        val spread = tile * 0.012f * layer
         drawRoundRect(
-            Brush.verticalGradient(listOf(Color(0xFF1C3F66), IconTile, Color(0xFF0A1726)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
-            topLeft = tileTopLeft,
-            size = Size(tile, tile),
-            cornerRadius = corner,
+            Color.Black.copy(alpha = 0.035f),
+            topLeft = tileTopLeft + Offset(-spread, tile * 0.04f - spread),
+            size = Size(tile + spread * 2, tile + spread * 2),
+            cornerRadius = CornerRadius(corner.x + spread),
         )
+    }
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0xFF1C3F66), IconTile, Color(0xFF0A1726)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
+        topLeft = tileTopLeft,
+        size = Size(tile, tile),
+        cornerRadius = corner,
+    )
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.04f)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
+        topLeft = tileTopLeft,
+        size = Size(tile, tile),
+        cornerRadius = corner,
+        style = Stroke(width = tile * 0.012f),
+    )
+    // The favicon's bars (x 12, 28, 44; 8 wide; centred on y 32 in a 64 grid), with a glow and a gloss.
+    val unit = tile / 64f
+    val barBrush = Brush.verticalGradient(
+        listOf(Color(0xFFB5E3FF), IconBar, Color(0xFF2F77FF)),
+        startY = tileTopLeft.y + 12 * unit,
+        endY = tileTopLeft.y + 52 * unit,
+    )
+    for ((x, height) in listOf(12f to 16f, 28f to 40f, 44f to 24f)) {
+        val topLeft = tileTopLeft + Offset(x * unit, (32f - height / 2) * unit)
+        val bar = Size(8 * unit, height * unit)
+        val halo = 2.5f * unit
         drawRoundRect(
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.04f)), startY = tileTopLeft.y, endY = tileTopLeft.y + tile),
-            topLeft = tileTopLeft,
-            size = Size(tile, tile),
-            cornerRadius = corner,
-            style = Stroke(width = tile * 0.012f),
+            IconBar.copy(alpha = 0.18f),
+            topLeft = topLeft - Offset(halo, halo),
+            size = Size(bar.width + halo * 2, bar.height + halo * 2),
+            cornerRadius = CornerRadius(4 * unit + halo),
         )
-        // The favicon's bars (x 12, 28, 44; 8 wide; centred on y 32 in a 64 grid), with a glow and a gloss.
-        val unit = tile / 64f
-        val barBrush = Brush.verticalGradient(
-            listOf(Color(0xFFB5E3FF), IconBar, Color(0xFF2F77FF)),
-            startY = tileTopLeft.y + 12 * unit,
-            endY = tileTopLeft.y + 52 * unit,
+        drawRoundRect(barBrush, topLeft = topLeft, size = bar, cornerRadius = CornerRadius(4 * unit))
+        drawRoundRect(
+            Color.White.copy(alpha = 0.35f),
+            topLeft = topLeft + Offset(1.5f * unit, 2f * unit),
+            size = Size(1.6f * unit, bar.height * 0.4f),
+            cornerRadius = CornerRadius(unit),
         )
-        for ((x, height) in listOf(12f to 16f, 28f to 40f, 44f to 24f)) {
-            val topLeft = tileTopLeft + Offset(x * unit, (32f - height / 2) * unit)
-            val bar = Size(8 * unit, height * unit)
-            val halo = 2.5f * unit
-            drawRoundRect(
-                IconBar.copy(alpha = 0.18f),
-                topLeft = topLeft - Offset(halo, halo),
-                size = Size(bar.width + halo * 2, bar.height + halo * 2),
-                cornerRadius = CornerRadius(4 * unit + halo),
-            )
-            drawRoundRect(barBrush, topLeft = topLeft, size = bar, cornerRadius = CornerRadius(4 * unit))
-            drawRoundRect(
-                Color.White.copy(alpha = 0.35f),
-                topLeft = topLeft + Offset(1.5f * unit, 2f * unit),
-                size = Size(1.6f * unit, bar.height * 0.4f),
-                cornerRadius = CornerRadius(unit),
-            )
-        }
     }
 }
 
 /** The launcher icon's colors (androidApp res: ic_launcher_background and the foreground's bars). */
-private val IconTile = Color(0xFF10233A)
-private val IconBar = Color(0xFF5BB9FF)
+internal val IconTile = Color(0xFF10233A)
+internal val IconBar = Color(0xFF5BB9FF)
 
 @Preview
 @Composable

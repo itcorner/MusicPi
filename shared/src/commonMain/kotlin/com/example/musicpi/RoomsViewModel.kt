@@ -3,7 +3,7 @@ package com.example.musicpi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.error_all_off
 import musicpi.shared.generated.resources.error_change_room
@@ -24,8 +25,15 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
     // Commands are sent one after the other, so the last one the user made also wins on the server.
     private val commandOrder = Mutex()
 
-    /** Keeps the state up to date until cancelled. Runs only while the app is visible. */
+    // "Try again" in the reconnect dialog: ends the wait before the next attempt.
+    private val retries = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * Keeps the state up to date until cancelled. Runs only while the app is visible, so each start is a return to
+     * the app: until the Pi answers again, the rooms shown are only how they were, and the state says so.
+     */
     suspend fun followServer() {
+        _state.update { if (it.connection == Connection.Connected) it.copy(connection = Connection.Checking) else it }
         while (true) {
             if (refresh()) {
                 try {
@@ -38,19 +46,31 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
                     // The stream broke; the next refresh finds out whether the server is still there.
                 }
             }
-            delay(RETRY_DELAY_MS)
+            withTimeoutOrNull(RETRY_DELAY_MS) { retries.receive() }
         }
     }
 
-    private suspend fun refresh(): Boolean = try {
-        val rooms = api.rooms()
+    /** Tries to reach the Pi now rather than at the next attempt. */
+    fun retry() {
+        retries.trySend(Unit)
+    }
+
+    private suspend fun refresh(): Boolean {
+        val rooms = try {
+            // A time limit of its own: on iOS a connection to an address that does not answer otherwise waits for
+            // the whole request timeout, and the app would look connected meanwhile.
+            withTimeoutOrNull(ANSWER_TIMEOUT_MS) { api.rooms() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (rooms == null) {
+            _state.update { it.copy(connection = Connection.Unreachable) }
+            return false
+        }
         _state.update { it.received(rooms) }
-        true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        _state.update { it.copy(serverReachable = false) }
-        false
+        return true
     }
 
     fun setPower(zone: Zone, power: Boolean) =
@@ -100,5 +120,6 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
 
     private companion object {
         const val RETRY_DELAY_MS = 2_000L
+        const val ANSWER_TIMEOUT_MS = 4_000L
     }
 }

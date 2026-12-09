@@ -3,7 +3,6 @@ package com.example.musicpi
 import kotlinx.serialization.json.Json
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.error_change_room
-import musicpi.shared.generated.resources.pi_unreachable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,11 +42,11 @@ class RoomsTest {
 
     @Test
     fun ignoresOlderAnswersExceptAfterAServerRestart() {
-        val state = RoomsUiState(rooms = rooms, serverReachable = false)
+        val state = RoomsUiState(rooms = rooms, connection = Connection.Unreachable)
         assertEquals(5, state.received(rooms.copy(revision = 4)).rooms?.revision)
         assertEquals(6, state.received(rooms.copy(revision = 6)).rooms?.revision)
         assertEquals(1, state.received(rooms.copy(revision = 1, epoch = "b")).rooms?.revision)
-        assertEquals(true, state.received(rooms).serverReachable)
+        assertEquals(Connection.Connected, state.received(rooms).connection)
     }
 
     @Test
@@ -55,7 +54,8 @@ class RoomsTest {
         val state = RoomsUiState(rooms = rooms, commandError = uiText(Res.string.error_change_room, "Kitchen"))
         assertNull(problemText(state.copy(commandError = null)))
         assertEquals(uiText(Res.string.error_change_room, "Kitchen"), problemText(state))
-        assertEquals(uiText(Res.string.pi_unreachable), problemText(state.copy(serverReachable = false)))
+        // A Pi that does not answer is the reconnect dialog's business, not a card in the list.
+        assertEquals(uiText(Res.string.error_change_room, "Kitchen"), problemText(state.copy(connection = Connection.Unreachable)))
     }
 
     @Test
@@ -65,5 +65,17 @@ class RoomsTest {
             json.decodeFromString<Rooms>("""{"installation_id":"0123456789abcdef0123456789abcdef"}""").installationId)
         assertEquals(null, json.decodeFromString<Rooms>("""{"installation_id":null}""").installationId)
         assertEquals(null, json.decodeFromString<Rooms>("""{}""").installationId, "older Pi software")
+    }
+
+    @Test
+    fun startsAsCheckingUntilThePiAnswers() {
+        assertEquals(Connection.Checking, RoomsUiState().connection)
+    }
+
+    @Test
+    fun formatsHowLongThePiHasNotAnswered() {
+        assertEquals("0:05", minutesAndSeconds(5))
+        assertEquals("1:15", minutesAndSeconds(75))
+        assertEquals("12:00", minutesAndSeconds(720))
     }
 }

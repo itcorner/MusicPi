@@ -3,12 +3,21 @@ package com.example.musicpi
 /** A change the user made that the server has not confirmed yet. */
 class PendingChange(val zone: Zone, val apply: (Zone) -> Zone)
 
+/** Whether the Pi answers. */
+enum class Connection {
+    /** Not known yet: the app has just started or come back, and the Pi has not answered since. */
+    Checking,
+    Connected,
+    Unreachable,
+}
+
 /** What the screen shows. It never changes; every event creates a new one. */
 data class RoomsUiState(
     /** The last answer from the server, or null before the first one. */
     val rooms: Rooms? = null,
     val pending: List<PendingChange> = emptyList(),
-    val serverReachable: Boolean = true,
+    /** Until the Pi answers, what is shown is only how it was: the controls are locked behind the reconnect dialog. */
+    val connection: Connection = Connection.Checking,
     /** Why the last command failed, or null. */
     val commandError: UiText? = null,
 ) {
@@ -21,6 +30,6 @@ data class RoomsUiState(
     /** Answers can arrive out of order; an older one must not replace a newer one. */
     fun received(answer: Rooms): RoomsUiState {
         val outdated = rooms != null && answer.epoch == rooms.epoch && answer.revision < rooms.revision
-        return copy(rooms = if (outdated) rooms else answer, serverReachable = true)
+        return copy(rooms = if (outdated) rooms else answer, connection = Connection.Connected)
     }
 }

@@ -60,10 +60,8 @@ import musicpi.shared.generated.resources.drag_handle
 import musicpi.shared.generated.resources.icon_power
 import musicpi.shared.generated.resources.move_down
 import musicpi.shared.generated.resources.move_up
-import musicpi.shared.generated.resources.pi_unreachable
 import musicpi.shared.generated.resources.problem_config
 import musicpi.shared.generated.resources.problem_controller
-import musicpi.shared.generated.resources.problem_searching
 import musicpi.shared.generated.resources.settings
 import musicpi.shared.generated.resources.switch_off
 import musicpi.shared.generated.resources.tab_rooms
@@ -86,8 +84,6 @@ fun RoomsScreen(
     modifier: Modifier = Modifier,
     /** Switches every room off; asked first. */
     onAllOff: () -> Unit = {},
-    /** The Pi did not answer and is being looked for at another address. */
-    searching: Boolean = false,
     bottomBar: @Composable () -> Unit = {},
 ) {
     // Saveable, so that turning the phone keeps the user in the middle of arranging.
@@ -136,7 +132,7 @@ fun RoomsScreen(
         if (arranging) {
             ArrangeList(zones, onOrderChange, Modifier.padding(barPadding))
         } else {
-            RoomList(state, zones, searching, onPowerChange, onSourceChange, onVolumeChange, barPadding)
+            RoomList(state, zones, onPowerChange, onSourceChange, onVolumeChange, barPadding)
         }
     }
     if (confirmAllOff) {
@@ -164,13 +160,12 @@ fun RoomsScreen(
 private fun RoomList(
     state: RoomsUiState,
     zones: List<Zone>,
-    searching: Boolean,
     onPowerChange: (Zone, Boolean) -> Unit,
     onSourceChange: (Zone, Int) -> Unit,
     onVolumeChange: (Zone, Int) -> Unit,
     bars: PaddingValues,
 ) {
-    val problem = problemText(state, searching)
+    val problem = problemText(state)
     if (state.rooms == null && problem == null) {
         Box(modifier = Modifier.padding(bars).fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -297,10 +292,11 @@ private fun ReorderableCollectionItemScope.ArrangeRow(
     }
 }
 
-/** The most important problem to show, or null when everything works. */
-internal fun problemText(state: RoomsUiState, searching: Boolean = false): UiText? = when {
-    !state.serverReachable && searching -> uiText(Res.string.problem_searching)
-    !state.serverReachable -> uiText(Res.string.pi_unreachable)
+/**
+ * The most important problem to show, or null when everything works. A Pi that does not answer is not among them:
+ * the reconnect dialog covers the screen then (see ReconnectDialog).
+ */
+internal fun problemText(state: RoomsUiState): UiText? = when {
     state.rooms?.configRequired == true -> uiText(Res.string.problem_config)
     state.rooms?.controllerStatus?.connected == false -> uiText(Res.string.problem_controller)
     else -> state.commandError
@@ -321,7 +317,7 @@ private fun ProblemCard(text: String) {
 private fun RoomsScreenPreview() {
     MusicPiTheme {
         RoomsScreen(
-            state = RoomsUiState(rooms = Rooms(zones = fakeZones, inputs = fakeInputs), serverReachable = false),
+            state = RoomsUiState(rooms = Rooms(zones = fakeZones, inputs = fakeInputs), connection = Connection.Connected),
             order = emptyList(),
             onOrderChange = {},
             onPowerChange = { _, _ -> },

@@ -17,7 +17,8 @@ class AppSettingsTest {
         // On a fresh iOS installation the app's settings folder is missing.
         val settings = createSettings(NSTemporaryDirectory() + NSUUID().UUIDString)
         assertNull(settings.server.first())
-        for (server in listOf(Server("https://a.local", CaCertificate("ca".encodeUtf8()), "0123456789abcdef0123456789abcdef"),
+        for (server in listOf(Server("https://a.local", CaCertificate("ca".encodeUtf8()), "0123456789abcdef0123456789abcdef",
+                                     listOf("https://192.168.1.5", "https://10.0.0.5:8443")),
                               Server("https://b.local"))) {
             settings.setServer(server)
             assertEquals(server, settings.server.first())
