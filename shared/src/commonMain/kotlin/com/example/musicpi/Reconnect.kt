@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import musicpi.shared.generated.resources.Res
@@ -66,7 +67,7 @@ internal fun ReconnectDialog(
     searching: Boolean,
     addresses: List<String>,
     /** Since when the Pi has not answered, or null while it is only being checked. */
-    since: TimeSource.Monotonic.ValueTimeMark?,
+    since: TimeMark?,
     onRetry: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -193,7 +194,7 @@ private fun ReconnectDialogPreview() {
         ReconnectDialog(
             connection = Connection.Unreachable,
             searching = false,
-            addresses = listOf("https://musicpi.local", "https://192.168.1.105"),
+            addresses = listOf("https://musicpi.local", "https://192.168.1.97"),
             since = TimeSource.Monotonic.markNow(),
             onRetry = {},
             onOpenSettings = {},

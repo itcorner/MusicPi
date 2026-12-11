@@ -6,6 +6,8 @@ import musicpi.shared.generated.resources.error_change_room
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class RoomsTest {
     private val livingRoom = fakeZones.first()
@@ -70,6 +72,23 @@ class RoomsTest {
     @Test
     fun startsAsCheckingUntilThePiAnswers() {
         assertEquals(Connection.Checking, RoomsUiState().connection)
+    }
+
+    @Test
+    fun countsTheTimeWithoutAnswerFromTheFirstMissedOne() {
+        val clock = TestTimeSource()
+        val first = clock.markNow()
+        clock += 30.seconds
+        val later = clock.markNow()
+        // Coming back from the settings checks again; that must not start the count again.
+        val unreachable = RoomsUiState(rooms = rooms).noAnswer(first).noAnswer(later)
+        assertEquals(Connection.Unreachable, unreachable.connection)
+        assertEquals(first, unreachable.unreachableSince)
+        assertEquals(30.seconds, unreachable.unreachableSince?.elapsedNow())
+        // Once the Pi answers, the next time without an answer counts anew.
+        val answered = unreachable.received(rooms)
+        assertNull(answered.unreachableSince)
+        assertEquals(later, answered.noAnswer(later).unreachableSince)
     }
 
     @Test

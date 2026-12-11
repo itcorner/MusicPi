@@ -56,9 +56,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.TimeSource
+import kotlin.time.Duration.Companion.seconds
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.lock_off_prompt
 import musicpi.shared.generated.resources.lock_on_prompt
@@ -86,6 +87,8 @@ fun App(
     discovery: Flow<List<FoundServer>>,
     deviceLock: DeviceLock,
     offerTestServer: Boolean,
+    /** Tells when the phone's network changes, so a lost connection to the Pi is noticed at once. */
+    networkChanges: Flow<Unit> = emptyFlow(),
     /** Asks for access to the local network where the platform requires it; does nothing once it is allowed. */
     askLocalNetwork: () -> Unit = {},
 ) {
@@ -188,6 +191,7 @@ fun App(
                         ConnectedRooms(
                             server = server,
                             discovery = discovery,
+                            networkChanges = networkChanges,
                             onServerChange = { changed -> scope.launch { settings.setServer(changed) } },
                             roomOrder = current.roomOrder,
                             onRoomOrderChange = { keys -> scope.launch { settings.setRoomOrder(keys) } },
@@ -209,6 +213,7 @@ fun App(
 private fun ConnectedRooms(
     server: Server,
     discovery: Flow<List<FoundServer>>,
+    networkChanges: Flow<Unit>,
     onServerChange: (Server) -> Unit,
     roomOrder: List<String>,
     onRoomOrderChange: (List<String>) -> Unit,
@@ -217,7 +222,7 @@ private fun ConnectedRooms(
     onOpenSettings: () -> Unit,
 ) {
     // The key gives every Pi its own view model, so rooms of another one never show up.
-    val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server)) }
+    val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server), networkChanges) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Connected while the rooms are visible, disconnected in the settings and in the background.
@@ -271,13 +276,15 @@ private fun ConnectedRooms(
 
     // When the Pi stops answering for a while, it is looked for on the network: at another address it is switched
     // to without asking if its certificate comes from the CA the user confirmed; a reinstalled Pi is asked about.
+    // The while counts from when it stopped answering, also across a look at the settings.
+    val noAnswerSince = state.unreachableSince
     var searching by remember { mutableStateOf(false) }
     var reinstalled by remember { mutableStateOf<FindResult.Reinstalled?>(null) }
     var declined by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(unreachable, server, lifecycleOwner) {
+    LaunchedEffect(noAnswerSince, server, lifecycleOwner) {
         searching = false
-        if (!unreachable) return@LaunchedEffect
-        delay(SEARCH_AFTER_MS)
+        if (noAnswerSince == null) return@LaunchedEffect
+        delay(SEARCH_AFTER - noAnswerSince.elapsedNow())
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             searching = true
             discovery.collectLatest { found ->
@@ -302,8 +309,6 @@ private fun ConnectedRooms(
             checkingLong = true
         }
     }
-    var noAnswerSince by remember { mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null) }
-    LaunchedEffect(unreachable) { noAnswerSince = if (unreachable) noAnswerSince ?: TimeSource.Monotonic.markNow() else null }
     val showReconnect = reinstalled == null && (unreachable || (state.connection == Connection.Checking && checkingLong))
 
     // Rooms and Radio share the tabs at the bottom.
@@ -462,7 +467,7 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
 }
 
 /** How long the Pi may not answer before it is looked for at another address. */
-private const val SEARCH_AFTER_MS = 10_000L
+private val SEARCH_AFTER = 10.seconds
 
 /** While the Pi does not answer, how often its other addresses are tried, and how long each may take. */
 private const val PROBE_EVERY_MS = 5_000L

@@ -3,11 +3,19 @@ package com.example.musicpi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -16,9 +24,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.error_all_off
 import musicpi.shared.generated.resources.error_change_room
+import kotlin.time.TimeSource
 
-/** Holds the state of the rooms screen and survives, for example, rotating the phone. */
-class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
+/**
+ * Holds the state of the rooms screen and survives, for example, rotating the phone. [networkChanges] tells when the
+ * phone's network changes (see [networkChanges]), so a connection that broke with it is noticed at once.
+ */
+class RoomsViewModel(
+    private val api: RoomsApi,
+    private val networkChanges: Flow<Unit> = emptyFlow(),
+) : ViewModel() {
     private val _state = MutableStateFlow(RoomsUiState())
     val state: StateFlow<RoomsUiState> = _state.asStateFlow()
 
@@ -35,19 +50,36 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
     suspend fun followServer() {
         _state.update { if (it.connection == Connection.Connected) it.copy(connection = Connection.Checking) else it }
         while (true) {
+            var networkChanged = false
             if (refresh()) {
                 try {
-                    // Radio changes come every few seconds and do not concern the rooms: loading the rooms for each of
-                    // them kept the phone busy all the time.
-                    api.changes().filter { it != PiChange.Playback }.collect { if (it == PiChange.Rooms) refresh() }
+                    networkChanged = followChanges()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // The stream broke; the next refresh finds out whether the server is still there.
                 }
             }
-            withTimeoutOrNull(RETRY_DELAY_MS) { retries.receive() }
+            // After a network change the Pi is asked again at once, so the reconnect dialog appears within seconds.
+            if (!networkChanged) withTimeoutOrNull(RETRY_DELAY_MS) { retries.receive() }
         }
+    }
+
+    /**
+     * Follows the Pi's changes until its stream ends (false), which it does every few minutes, or the phone's network
+     * changes (true): the stream may then hang on a connection that no longer exists, unnoticed until its timeout.
+     */
+    private suspend fun followChanges(): Boolean = coroutineScope {
+        // Radio changes come every few seconds and do not concern the rooms: loading the rooms for each of them kept
+        // the phone busy all the time.
+        val stream = async {
+            api.changes().filter { it != PiChange.Playback }.collect { if (it == PiChange.Rooms) refresh() }
+            false
+        }
+        val network = async { networkChanges.firstOrNull() != null || awaitCancellation() }
+        val changed = select<Boolean> { stream.onAwait { it }; network.onAwait { it } }
+        coroutineContext.cancelChildren()
+        changed
     }
 
     /** Tries to reach the Pi now rather than at the next attempt. */
@@ -66,7 +98,7 @@ class RoomsViewModel(private val api: RoomsApi) : ViewModel() {
             null
         }
         if (rooms == null) {
-            _state.update { it.copy(connection = Connection.Unreachable) }
+            _state.update { it.noAnswer(TimeSource.Monotonic.markNow()) }
             return false
         }
         _state.update { it.received(rooms) }

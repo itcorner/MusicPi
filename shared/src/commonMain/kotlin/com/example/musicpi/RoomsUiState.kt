@@ -1,5 +1,7 @@
 package com.example.musicpi
 
+import kotlin.time.ComparableTimeMark
+
 /** A change the user made that the server has not confirmed yet. */
 class PendingChange(val zone: Zone, val apply: (Zone) -> Zone)
 
@@ -18,6 +20,11 @@ data class RoomsUiState(
     val pending: List<PendingChange> = emptyList(),
     /** Until the Pi answers, what is shown is only how it was: the controls are locked behind the reconnect dialog. */
     val connection: Connection = Connection.Checking,
+    /**
+     * Since when the Pi has not answered, or null while it does. Kept here rather than in the screen, so that a look
+     * at the settings does not start the count again.
+     */
+    val unreachableSince: ComparableTimeMark? = null,
     /** Why the last command failed, or null. */
     val commandError: UiText? = null,
 ) {
@@ -30,6 +37,10 @@ data class RoomsUiState(
     /** Answers can arrive out of order; an older one must not replace a newer one. */
     fun received(answer: Rooms): RoomsUiState {
         val outdated = rooms != null && answer.epoch == rooms.epoch && answer.revision < rooms.revision
-        return copy(rooms = if (outdated) rooms else answer, connection = Connection.Connected)
+        return copy(rooms = if (outdated) rooms else answer, connection = Connection.Connected, unreachableSince = null)
     }
+
+    /** The Pi did not answer; the time without an answer counts from the first time, at [now]. */
+    fun noAnswer(now: ComparableTimeMark): RoomsUiState =
+        copy(connection = Connection.Unreachable, unreachableSince = unreachableSince ?: now)
 }

@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
             App(
                 settings = (application as MusicPiApplication).settings,
                 discovery = remember { discoverServers(applicationContext) },
+                networkChanges = remember { networkChanges(applicationContext) },
                 deviceLock = deviceLock,
                 offerTestServer = isDebugBuild,
                 askLocalNetwork = ::askLocalNetwork,

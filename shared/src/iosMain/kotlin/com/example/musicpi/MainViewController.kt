@@ -16,6 +16,7 @@ fun MainViewController() = ComposeUIViewController {
     App(
         settings = settings,
         discovery = discoverServers(),
+        networkChanges = networkChanges(),
         deviceLock = IosDeviceLock(),
         offerTestServer = kotlin.native.Platform.isDebugBinary,
     )

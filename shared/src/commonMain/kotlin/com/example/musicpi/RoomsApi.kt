@@ -70,8 +70,9 @@ class RoomsApi(server: Server) {
             request = {
                 timeout {
                     requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                    // The server sends a sign of life every 15 seconds.
-                    socketTimeoutMillis = 40_000
+                    // The server sends a sign of life every 15 seconds; a few seconds more without one means the Pi
+                    // or the way to it is gone. A change of the phone's network is noticed sooner (RoomsViewModel).
+                    socketTimeoutMillis = 22_000
                 }
             },
         ) {
