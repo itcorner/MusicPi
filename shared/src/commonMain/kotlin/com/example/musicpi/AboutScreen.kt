@@ -106,7 +106,7 @@ fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit) {
 fun LicensesScreen(onBack: () -> Unit) {
     // Made by the build (see aboutLibraries in shared/build.gradle.kts).
     val all by produceLibraries { Res.readBytes("files/aboutlibraries.json").decodeToString() }
-    val libraries = remember(all) { all?.let { libs -> Libs(libs.libraries.filter { shippedHere(it.targets) }, libs.licenses) } }
+    val libraries = remember(all) { all?.let { libs -> Libs(byProject(libs.libraries.filter { shippedHere(it.targets) }), libs.licenses) } }
     SubPage(stringResource(Res.string.open_source_licenses), onBack) { padding ->
         LibrariesContainer(
             libraries = libraries,
