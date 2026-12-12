@@ -1,5 +1,12 @@
 package com.example.musicpi
 
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -138,6 +145,12 @@ private fun Step(number: Int, text: String) {
 @Composable
 private fun WelcomeArt(modifier: Modifier = Modifier) {
     val ring = MaterialTheme.colorScheme.primary
+    // One slow cycle in which every dot completes whole turns, so the animation repeats without a jump.
+    val cycle by rememberInfiniteTransition().animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(ORBIT_CYCLE_MS, easing = LinearEasing), RepeatMode.Restart),
+    )
     Canvas(modifier.clearAndSetSemantics {}) {
         val center = Offset(size.width / 2, size.height / 2)
         val radius = size.minDimension / 2
@@ -152,7 +165,9 @@ private fun WelcomeArt(modifier: Modifier = Modifier) {
             val r = radius * (0.69f + index * 0.12f)
             val alpha = 0.45f - index * 0.13f
             drawCircle(ring.copy(alpha = alpha), radius = r, center = center, style = Stroke(width = radius * (0.014f - index * 0.003f)))
-            val angle = (-50.0 + index * 115.0) * PI / 180
+            // Each dot travels its ring at its own pace, the middle one the other way round.
+            val turns = ORBIT_CYCLE_MS.toDouble() / ORBIT_TURN_MS[index] * ORBIT_DIRECTION[index]
+            val angle = (-50.0 + index * 115.0 + 360.0 * turns * cycle) * PI / 180
             drawCircle(
                 ring.copy(alpha = alpha + 0.2f),
                 radius = radius * (0.03f - index * 0.006f),
@@ -162,6 +177,13 @@ private fun WelcomeArt(modifier: Modifier = Modifier) {
         drawAppTile(center, tile = radius * 1.0f)
     }
 }
+
+/** How long each dot takes for one turn, from the inner ring outwards. */
+private val ORBIT_TURN_MS = intArrayOf(40_000, 28_000, 60_000)
+/** Clockwise (1) or counter-clockwise (-1), from the inner ring outwards. */
+private val ORBIT_DIRECTION = intArrayOf(1, -1, 1)
+/** A multiple of every turn time (14 minutes), so that one cycle ends where it started. */
+private const val ORBIT_CYCLE_MS = 840_000
 
 /**
  * The app icon's tile, [tile] wide and centred on [center]: a soft shadow, navy with light from above and a fine
