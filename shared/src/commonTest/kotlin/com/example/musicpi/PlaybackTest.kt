@@ -53,6 +53,41 @@ class PlaybackTest {
         assertEquals(false, second.output.control?.hasStation)
     }
 
+    /** One playing output of FM4 as the Pi reports it, with [matches] as its matches_selection (absent if null). */
+    private fun fm4(matches: String?, title: String = "Ravyn Lenae - Love Me Not"): RadioOutput {
+        val field = matches?.let { "\"matches_selection\": $it, " }.orEmpty()
+        val answer = """
+            {"agents": [{"agent_id": "musicpi", "status": "ok", "snapshot": {"outputs": [{"id": "stereo_rear",
+              "selection": {"key": "tunein:s8235", "station_id": "s8235", "station_name": "ORF Radio FM4"},
+              "playback": {"status": "ok", $field"value": {"state": "play", "now_playing": {"title": "$title"}}}}]}}]}
+        """
+        return Json { ignoreUnknownKeys = true }.decodeFromString<Playback>(answer).outputs.single()
+    }
+
+    @Test
+    fun whileMpdStillPlaysThePreviousStationTheOutputIsSwitching() {
+        // Pis with this field leave the song empty meanwhile; the app does not rely on it.
+        val switching = fm4("false", title = "Song of the previous station")
+        assertTrue(switching.switching)
+        assertEquals(null, switching.title, "the previous station's song is never shown with the new station")
+        assertEquals("ORF Radio FM4", switching.station)
+    }
+
+    @Test
+    fun onceMpdPlaysTheChosenStationItsSongIsShown() {
+        val output = fm4("true")
+        assertEquals(false, output.switching)
+        assertEquals("Ravyn Lenae - Love Me Not", output.title)
+    }
+
+    @Test
+    fun aPiWithoutTheFieldIsNeverSwitching() {
+        for (output in listOf(fm4(null), fm4("null"))) {
+            assertEquals(false, output.switching)
+            assertEquals("Ravyn Lenae - Love Me Not", output.title)
+        }
+    }
+
     @Test
     fun commandsNameTheActionsOfThePlaybackApi() {
         assertEquals(listOf("play", "stop", "select_favorite", "set_tunein_station"),

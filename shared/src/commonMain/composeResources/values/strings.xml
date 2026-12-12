@@ -36,6 +36,7 @@
     <string name="change_station">Change station</string>
     <string name="stopped">Stopped</string>
     <string name="playing">Playing</string>
+    <string name="switching_to">Switching to %1$s…</string>
     <string name="no_players">This Pi has no radio players, or they do not answer right now.</string>
     <string name="search_unavailable">The TuneIn search is unavailable right now. Try again later.</string>
     <string name="arrange_favorites">Arrange favorites</string>

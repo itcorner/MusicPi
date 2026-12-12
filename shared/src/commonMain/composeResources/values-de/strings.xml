@@ -36,6 +36,7 @@
     <string name="change_station">Sender wechseln</string>
     <string name="stopped">Gestoppt</string>
     <string name="playing">Läuft</string>
+    <string name="switching_to">Wechselt zu %1$s…</string>
     <string name="no_players">Dieser Pi hat keine Radio-Player, oder sie antworten gerade nicht.</string>
     <string name="search_unavailable">Die TuneIn-Suche ist gerade nicht verfügbar. Versuch es später noch einmal.</string>
     <string name="arrange_favorites">Favoriten anordnen</string>

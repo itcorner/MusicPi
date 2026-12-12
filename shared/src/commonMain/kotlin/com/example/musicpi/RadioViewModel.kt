@@ -62,8 +62,8 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
                 // Filtered before conflating, so a rooms change cannot replace a waiting radio change.
                 api.changes().filter { it != PiChange.Rooms }.conflate().collect {
                     refresh()
-                    // The Pi sends radio changes every few seconds even without a change; this keeps the phone idle in
-                    // between. Changes made in the app are loaded right after the command (see send).
+                    // Several changes in a row (a station change brings a new station, then its song) are loaded
+                    // together. Changes made in the app are loaded right after the command (see send).
                     delay(MIN_REFRESH_MS)
                 }
             } catch (e: CancellationException) {
@@ -103,9 +103,26 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
             } catch (_: Exception) {
                 _state.update { it.copy(error = uiText(Res.string.error_output_no_answer, output.output.label)) }
             } finally {
-                refresh()
-                _state.update { it.copy(busy = it.busy - output.key) }
+                try {
+                    refresh()
+                    untilSwitched(output.key)
+                } finally {
+                    _state.update { it.copy(busy = it.busy - output.key) }
+                }
             }
+        }
+    }
+
+    /**
+     * After a station change the Pi may still report MPD playing the previous station: keeps the card busy until the
+     * new one plays, at most [SWITCH_LIMIT_MS], so it then shows the new station's song right away.
+     */
+    private suspend fun untilSwitched(key: String) {
+        var waited = 0L
+        while (waited < SWITCH_LIMIT_MS && _state.value.playback?.outputs?.firstOrNull { it.key == key }?.switching == true) {
+            delay(SWITCH_POLL_MS)
+            waited += SWITCH_POLL_MS
+            refresh()
         }
     }
 
@@ -196,10 +213,12 @@ class RadioViewModel(private val api: RoomsApi) : ViewModel() {
     override fun onCleared() = api.close()
 
     private companion object {
-        const val MIN_REFRESH_MS = 5_000L
+        const val MIN_REFRESH_MS = 1_000L
         const val FALLBACK_REFRESH_MS = 10_000L
         const val POLL_MS = 1_000L
         const val FOLLOW_LIMIT_MS = 30_000L
+        const val SWITCH_POLL_MS = 300L
+        const val SWITCH_LIMIT_MS = 6_000L
 
         /** 16 to 128 letters, digits, `_` or `-`, as the Pi requires. */
         fun newKey(): String = "app-" + List(24) { "abcdefghijklmnopqrstuvwxyz0123456789"[Random.nextInt(36)] }.joinToString("")

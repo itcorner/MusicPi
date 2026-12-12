@@ -94,7 +94,14 @@ data class Selection(
 )
 
 @Serializable
-data class PlaybackValue(val value: PlayerState? = null)
+data class PlaybackValue(
+    val value: PlayerState? = null,
+    /**
+     * Whether MPD plays the chosen station: false for a moment after a station change, which the Pi saves before MPD
+     * switches. Null when the Pi does not know or is older than this field.
+     */
+    @SerialName("matches_selection") val matchesSelection: Boolean? = null,
+)
 
 @Serializable
 data class PlayerState(
@@ -115,7 +122,10 @@ data class RadioOutput(val agent: PlaybackAgent, val snapshot: PlaybackSnapshot,
     /** The TuneIn ID of the station chosen now, for its logo, or null. */
     val stationId: String? get() = output.selection?.stationId
     val playing: Boolean get() = output.playback?.value?.state == "play"
-    val title: String? get() = output.playback?.value?.nowPlaying?.title?.takeIf { it.isNotBlank() }
+    /** MPD still plays the previous station while it switches to the chosen one. */
+    val switching: Boolean get() = playing && output.playback?.matchesSelection == false
+    /** What is on, never the previous station's song while switching. */
+    val title: String? get() = output.playback?.value?.nowPlaying?.title?.takeIf { it.isNotBlank() && !switching }
     val favorites: List<Station> get() = snapshot.favorites?.stations.orEmpty()
     val canSearch: Boolean get() = "set_tunein_station" in agent.writeOperations
     /** Keys of the favorites, such as `tunein:s8007`. */

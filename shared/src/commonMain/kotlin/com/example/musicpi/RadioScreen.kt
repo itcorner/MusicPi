@@ -105,6 +105,7 @@ import musicpi.shared.generated.resources.on_tunein
 import musicpi.shared.generated.resources.play
 import musicpi.shared.generated.resources.playing
 import musicpi.shared.generated.resources.playing_now
+import musicpi.shared.generated.resources.switching_to
 import musicpi.shared.generated.resources.remove
 import musicpi.shared.generated.resources.remove_configured
 import musicpi.shared.generated.resources.remove_question
@@ -259,6 +260,7 @@ private fun NowPlaying(output: RadioOutput) {
         Text(
             text = when {
                 !output.playing -> stringResource(Res.string.stopped)
+                output.switching -> stringResource(Res.string.switching_to, output.station.orEmpty())
                 output.title != null -> output.title!!
                 else -> stringResource(Res.string.playing)
             },
