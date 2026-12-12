@@ -1,10 +1,10 @@
 package com.example.musicpi
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.BorderStroke
@@ -146,17 +146,25 @@ private fun Step(number: Int, text: String) {
 private fun WelcomeArt(modifier: Modifier = Modifier) {
     val ring = MaterialTheme.colorScheme.primary
     // One slow cycle in which every dot completes whole turns, so the animation repeats without a jump.
-    val cycle by rememberInfiniteTransition().animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(ORBIT_CYCLE_MS, easing = LinearEasing), RepeatMode.Restart),
+    val cycle by decorativeAnimation(
+        from = 0f, to = 1f, still = 0f,
+        spec = infiniteRepeatable(tween(ORBIT_CYCLE_MS, easing = LinearEasing), RepeatMode.Restart),
+    )
+    // The glow breathes: a little fainter and a little brighter than at rest, one breath every 8 seconds. On a dark
+    // screen the same strength looks much stronger, so it breathes less there.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glow by decorativeAnimation(
+        from = if (dark) GLOW_FAINT_DARK else GLOW_FAINT_LIGHT,
+        to = if (dark) GLOW_BRIGHT_DARK else GLOW_BRIGHT_LIGHT,
+        still = GLOW_AT_REST,
+        spec = infiniteRepeatable(tween(BREATH_MS / 2, easing = FastOutSlowInEasing), RepeatMode.Reverse),
     )
     Canvas(modifier.clearAndSetSemantics {}) {
         val center = Offset(size.width / 2, size.height / 2)
         val radius = size.minDimension / 2
         // Glow behind everything.
         drawCircle(
-            Brush.radialGradient(listOf(IconBar.copy(alpha = 0.35f), Color.Transparent), center = center, radius = radius),
+            Brush.radialGradient(listOf(IconBar.copy(alpha = glow), Color.Transparent), center = center, radius = radius),
             radius = radius,
             center = center,
         )
@@ -184,6 +192,12 @@ private val ORBIT_TURN_MS = intArrayOf(40_000, 28_000, 60_000)
 private val ORBIT_DIRECTION = intArrayOf(1, -1, 1)
 /** A multiple of every turn time (14 minutes), so that one cycle ends where it started. */
 private const val ORBIT_CYCLE_MS = 840_000
+private const val GLOW_AT_REST = 0.35f
+private const val GLOW_FAINT_LIGHT = 0.24f
+private const val GLOW_BRIGHT_LIGHT = 0.58f
+private const val GLOW_FAINT_DARK = 0.28f
+private const val GLOW_BRIGHT_DARK = 0.46f
+private const val BREATH_MS = 8_000
 
 /**
  * The app icon's tile, [tile] wide and centred on [center]: a soft shadow, navy with light from above and a fine

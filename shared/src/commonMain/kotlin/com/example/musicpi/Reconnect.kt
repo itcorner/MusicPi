@@ -3,9 +3,7 @@ package com.example.musicpi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -147,10 +145,10 @@ internal fun ReconnectDialog(
 @Composable
 private fun ReconnectArt(modifier: Modifier = Modifier) {
     val ring = MaterialTheme.colorScheme.primary
-    val progress by rememberInfiniteTransition().animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing), RepeatMode.Restart),
+    // With less motion the two rings stand still, half-way out.
+    val progress by decorativeAnimation(
+        from = 0f, to = 1f, still = 0.25f,
+        spec = infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing), RepeatMode.Restart),
     )
     Canvas(modifier.clearAndSetSemantics {}) {
         val center = Offset(size.width / 2, size.height / 2)
