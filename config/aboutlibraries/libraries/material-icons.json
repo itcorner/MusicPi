@@ -1,0 +1,16 @@
+{
+  "uniqueId": "material-icons",
+  "name": "Material Icons",
+  "description": "The icons in the app's buttons and tabs.",
+  "website": "https://fonts.google.com/icons",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "targets": [
+    "android",
+    "ios"
+  ],
+  "organization": {
+    "name": "Google"
+  }
+}

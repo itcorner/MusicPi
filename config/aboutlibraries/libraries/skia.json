@@ -1,0 +1,15 @@
+{
+  "uniqueId": "skia",
+  "name": "Skia",
+  "description": "2D graphics library that draws the app's screens on iOS (built into Skiko).",
+  "website": "https://skia.org",
+  "licenses": [
+    "skia"
+  ],
+  "targets": [
+    "ios"
+  ],
+  "organization": {
+    "name": "Google"
+  }
+}

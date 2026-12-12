@@ -104,6 +104,8 @@ fun App(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             var settingsOpen by rememberSaveable { mutableStateOf(false) }
+            // About and the licenses, below the settings.
+            var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.Main) }
             // Rooms or Radio. Kept here, outside the tabs, so that closing the settings returns to the tab they were
             // opened from; it also survives turning the phone.
             var tab by rememberSaveable { mutableStateOf(Tab.Rooms) }
@@ -143,12 +145,14 @@ fun App(
                             settingsOpen = true
                         })
                     } else if (server == null || settingsOpen) {
-                        // Back leads to the rooms, or during the first setup to the welcome screen.
-                        val close = { settingsOpen = false }
+                        // Back leads to the rooms, or during the first setup to the welcome screen; from About and the
+                        // licenses one page up.
+                        val close = { settingsOpen = false; settingsPage = SettingsPage.Main }
+                        val up = { settingsPage = settingsPage.back }
                         NavigationBackHandler(
                             state = rememberNavigationEventState(NavigationEventInfo.None),
                             isBackEnabled = !locked,
-                            onBackCompleted = close,
+                            onBackCompleted = { if (settingsPage == SettingsPage.Main) close() else up() },
                         )
                         // Searches only while this screen is in front, and again after the user allowed access to
                         // the network.
@@ -156,7 +160,10 @@ fun App(
                             emptyList(),
                             minActiveState = Lifecycle.State.RESUMED,
                         )
-                        SettingsScreen(
+                        when (settingsPage) {
+                        SettingsPage.About -> AboutScreen(onBack = up, onOpenLicenses = { settingsPage = SettingsPage.Licenses })
+                        SettingsPage.Licenses -> LicensesScreen(onBack = up)
+                        SettingsPage.Main -> SettingsScreen(
                             current = server,
                             found = found,
                             offerTestServer = offerTestServer,
@@ -186,7 +193,9 @@ fun App(
                                 }
                             },
                             onBack = close,
+                            onOpenAbout = { settingsPage = SettingsPage.About },
                         )
+                        }
                     } else {
                         ConnectedRooms(
                             server = server,

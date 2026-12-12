@@ -33,9 +33,9 @@ android {
         applicationId = "io.github.itcorner.musicpi"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        // Raise versionCode by one for every release; versionName is what people see.
-        versionCode = 2
-        versionName = "0.9.0-rc.2"
+        // Both are set in gradle.properties, which the shared code and the release workflow read as well.
+        versionCode = providers.gradleProperty("musicpi.versionCode").get().toInt()
+        versionName = providers.gradleProperty("musicpi.versionName").get()
     }
     signingConfigs {
         // The release key stays outside the repository. Set these four as environment variables (as the GitHub

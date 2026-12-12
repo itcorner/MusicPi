@@ -1,0 +1,12 @@
+{
+  "uniqueId": "libpng",
+  "name": "libpng",
+  "description": "PNG images, part of Skia on iOS.",
+  "website": "http://www.libpng.org/pub/png/libpng.html",
+  "licenses": [
+    "libpng"
+  ],
+  "targets": [
+    "ios"
+  ]
+}

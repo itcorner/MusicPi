@@ -118,4 +118,14 @@
     <string name="ca_own_certificate">%1$s uses its own certificate. Trust it only if this fingerprint is the Pi's:</string>
     <string name="ca_compare">To compare, open %1$s on a computer that already trusts the Pi, or look at what the installation printed.</string>
     <string name="ca_trust">It matches, trust it</string>
+    <string name="about">About</string>
+    <string name="about_title">About MusicPi</string>
+    <string name="version_with_build">Version %1$s (build %2$d)</string>
+    <string name="about_text">Controls the rooms and the radio of your MusicPi.</string>
+    <string name="source_code">Source code</string>
+    <string name="source_code_text">MusicPi is open source under the Apache License 2.0, on GitHub.</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <string name="open_source_licenses_text">The libraries MusicPi is built from, and their licenses.</string>
+    <string name="licenses_text">MusicPi is built with these libraries. Tap one to read its license.</string>
+    <string name="tunein_credit">Station search, station names and logos come from TuneIn.</string>
 </resources>

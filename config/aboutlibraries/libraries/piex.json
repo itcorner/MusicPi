@@ -1,0 +1,15 @@
+{
+  "uniqueId": "piex",
+  "name": "PIEX",
+  "description": "Preview extraction from raw camera images, part of Skia on iOS.",
+  "website": "https://github.com/google/piex",
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "targets": [
+    "ios"
+  ],
+  "organization": {
+    "name": "Google"
+  }
+}

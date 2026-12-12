@@ -1,0 +1,15 @@
+{
+  "uniqueId": "libwebp",
+  "name": "libwebp",
+  "description": "WebP images, part of Skia on iOS.",
+  "website": "https://chromium.googlesource.com/webm/libwebp",
+  "licenses": [
+    "libwebp"
+  ],
+  "targets": [
+    "ios"
+  ],
+  "organization": {
+    "name": "Google"
+  }
+}

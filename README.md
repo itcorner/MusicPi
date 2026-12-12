@@ -73,8 +73,9 @@ four settings from environment variables or `~/.gradle/gradle.properties`: `MUSI
 ./gradlew :androidApp:assembleRelease    # androidApp/build/outputs/apk/release/androidApp-release.apk
 ```
 
-To publish a release: raise `versionCode` by one and set `versionName` in
-[androidApp/build.gradle.kts](androidApp/build.gradle.kts), commit, and push a tag `v<versionName>`, such as `v0.9.0`.
+To publish a release: raise `musicpi.versionCode` by one and set `musicpi.versionName` in
+[gradle.properties](gradle.properties), commit, and push a tag `v<versionName>`, such as `v0.9.0`. The app shows this
+version under Settings → About on Android and iOS.
 The [Android workflow](.github/workflows/android.yml) builds the signed APK and publishes it as a GitHub release; it
 needs the key as repository secrets (see the top of the workflow). Every update must be signed with the same key:
 keep the keystore and its password backed up, because without them the installed apps cannot be updated anymore.
@@ -122,3 +123,16 @@ but review it before relying on it.
 ## License
 
 Apache License 2.0, like MPDRussoundPi. See [LICENSE](LICENSE).
+
+The app lists the libraries it is built from, with their licenses, under Settings → About → Open-source licenses.
+The list is [shared/src/commonMain/composeResources/files/aboutlibraries.json](shared/src/commonMain/composeResources/files/aboutlibraries.json),
+made by the [AboutLibraries](https://github.com/mikepenz/AboutLibraries) Gradle plugin. After adding or updating a
+dependency, make it again and commit it:
+
+```sh
+./gradlew :shared:exportLibraryDefinitions
+```
+
+What Gradle cannot see is described by hand in [config/aboutlibraries](config/aboutlibraries): the libraries Skia
+builds into the iOS app (through Skiko), the Material icons copied into the resources, and the exact license texts of
+Protocol Buffers and SLF4J.

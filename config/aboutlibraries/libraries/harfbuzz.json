@@ -1,0 +1,12 @@
+{
+  "uniqueId": "harfbuzz",
+  "name": "HarfBuzz",
+  "description": "Text shaping, part of Skia on iOS.",
+  "website": "https://harfbuzz.github.io",
+  "licenses": [
+    "harfbuzz"
+  ],
+  "targets": [
+    "ios"
+  ]
+}

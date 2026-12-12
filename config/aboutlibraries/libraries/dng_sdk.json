@@ -1,0 +1,15 @@
+{
+  "uniqueId": "dng_sdk",
+  "name": "DNG SDK",
+  "description": "Raw camera images, part of Skia on iOS. This product includes DNG technology under license by Adobe Systems Incorporated.",
+  "website": "https://helpx.adobe.com/camera-raw/digital-negative.html",
+  "licenses": [
+    "dng-sdk"
+  ],
+  "targets": [
+    "ios"
+  ],
+  "organization": {
+    "name": "Adobe"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "uniqueId": "zlib",
+  "name": "zlib",
+  "description": "Compression, part of Skia on iOS.",
+  "website": "https://zlib.net",
+  "licenses": [
+    "zlib"
+  ],
+  "targets": [
+    "ios"
+  ]
+}

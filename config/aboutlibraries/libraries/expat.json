@@ -1,0 +1,12 @@
+{
+  "uniqueId": "expat",
+  "name": "Expat",
+  "description": "XML parser, part of Skia on iOS.",
+  "website": "https://libexpat.github.io",
+  "licenses": [
+    "expat"
+  ],
+  "targets": [
+    "ios"
+  ]
+}

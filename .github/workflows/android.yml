@@ -47,9 +47,9 @@ jobs:
 
       - name: Check that the tag matches the app's version
         run: |
-          version=$(sed -nE 's/^ *versionName = "(.*)"/\1/p' androidApp/build.gradle.kts)
+          version=$(sed -nE 's/^musicpi\.versionName=(.*)$/\1/p' gradle.properties)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version in androidApp/build.gradle.kts"
+            echo "::error::Tag $GITHUB_REF_NAME does not match musicpi.versionName $version in gradle.properties"
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"

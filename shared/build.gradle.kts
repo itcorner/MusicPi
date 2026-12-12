@@ -6,6 +6,35 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.aboutLibraries)
+}
+
+// The app's version (gradle.properties) as Kotlin constants, so Android and iOS show the same text. iOS keeps its own
+// numeric MARKETING_VERSION for the App Store; people see this one.
+val appVersionName = providers.gradleProperty("musicpi.versionName")
+val appVersionCode = providers.gradleProperty("musicpi.versionCode")
+val generateAppVersion by tasks.registering {
+    val name = appVersionName
+    val code = appVersionCode
+    val output = layout.buildDirectory.dir("generated/appVersion")
+    inputs.property("name", name)
+    inputs.property("code", code)
+    outputs.dir(output)
+    doLast {
+        val file = output.get().file("com/example/musicpi/AppVersion.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            |package com.example.musicpi
+            |
+            |/** Generated from gradle.properties by the shared module's build. */
+            |internal object AppVersion {
+            |    const val NAME = "${name.get()}"
+            |    const val CODE = ${code.get().toInt()}
+            |}
+            |""".trimMargin(),
+        )
+    }
 }
 
 kotlin {
@@ -42,6 +71,9 @@ kotlin {
         }
     }
     sourceSets {
+        commonMain {
+            kotlin.srcDir(generateAppVersion)
+        }
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
@@ -67,6 +99,8 @@ kotlin {
             implementation(libs.ktor.serialization.json)
             implementation(libs.okio)
             implementation(libs.reorderable)
+            implementation(libs.aboutlibraries.core)
+            implementation(libs.aboutlibraries.compose.m3)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -80,4 +114,23 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+// The licenses of everything the app ships, shown under Settings → About. Refresh the list after changing
+// dependencies with `./gradlew :shared:exportLibraryDefinitions` and commit it; what Gradle cannot see (the libraries
+// Skia brings into the iOS app, icons copied into the resources) is described in config/aboutlibraries.
+aboutLibraries {
+    collect {
+        configPath = file("../config/aboutlibraries")
+        // Tells which target links each library, so iOS-only libraries are listed on iOS only.
+        includeTargets = true
+    }
+    export {
+        outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
+        excludeFields.addAll("funding")
+        prettyPrint = true
+    }
+    library {
+        mergePlatformArtifacts = true
+    }
 }

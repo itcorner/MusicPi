@@ -2,6 +2,7 @@ package com.example.musicpi
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import musicpi.shared.generated.resources.Res
+import musicpi.shared.generated.resources.about
 import musicpi.shared.generated.resources.address_hint
 import musicpi.shared.generated.resources.address_label
 import musicpi.shared.generated.resources.app_lock_text
@@ -69,6 +71,7 @@ import musicpi.shared.generated.resources.ca_question_title
 import musicpi.shared.generated.resources.ca_trust
 import musicpi.shared.generated.resources.cancel
 import musicpi.shared.generated.resources.change_pi
+import musicpi.shared.generated.resources.chevron_right
 import musicpi.shared.generated.resources.choose_other_pi
 import musicpi.shared.generated.resources.connect
 import musicpi.shared.generated.resources.connect_title
@@ -114,6 +117,8 @@ fun SettingsScreen(
     onSave: (Server) -> Unit,
     /** Leaves without saving; null when there is nothing to go back to. */
     onBack: (() -> Unit)?,
+    /** Shows the app's version, source and licenses. */
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var address by rememberSaveable { mutableStateOf(current?.url.orEmpty()) }
@@ -290,6 +295,11 @@ fun SettingsScreen(
                     ) { Text(stringResource(Res.string.use_test_env)) }
                 }
             }
+            // Last, as in the phone's own settings.
+            Section(stringResource(Res.string.about)) {
+                // Looks like the other rows people know from their phone's settings, so it is clear that it opens a page.
+                NavigationRow(title = "MusicPi", value = AppVersion.NAME, onClick = onOpenAbout)
+            }
         }
     }
 }
@@ -311,8 +321,26 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * A row that opens something: a [title], an optional [text] below it, an optional [value] on the right and an arrow.
+ * The whole row reacts to a tap.
+ */
+@Composable
+internal fun NavigationRow(title: String, onClick: () -> Unit, text: String? = null, value: String? = null) {
+    PiCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                text?.let { Hint(it) }
+            }
+            value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Icon(painterResource(Res.drawable.chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 /** The Pi the app is connected to: its address and the certificate the user trusted. */
@@ -346,10 +374,10 @@ private fun FoundPi(server: FoundServer, isCurrent: Boolean, enabled: Boolean, o
 }
 
 @Composable
-private fun PiCard(content: @Composable () -> Unit) {
+private fun PiCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val gradients = LocalGradients.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, gradients.cardBorder),
     ) {
@@ -453,6 +481,7 @@ private fun SettingsScreenPreview() {
             connect = { ConnectResult.Unreachable },
             onSave = {},
             onBack = {},
+            onOpenAbout = {},
         )
     }
 }

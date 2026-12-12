@@ -1,0 +1,15 @@
+{
+  "uniqueId": "icu",
+  "name": "ICU",
+  "description": "Unicode support, part of Skia on iOS.",
+  "website": "https://icu.unicode.org",
+  "licenses": [
+    "icu"
+  ],
+  "targets": [
+    "ios"
+  ],
+  "organization": {
+    "name": "Unicode, Inc."
+  }
+}
