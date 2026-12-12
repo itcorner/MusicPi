@@ -148,5 +148,11 @@ class RoomsApi(server: Server) {
         client.get("$serverUrl/api/playback/agents/${agentId.encodeURLPathPart()}/operations/${id.encodeURLPathPart()}")
             .body<OperationAnswer>().operation ?: Operation(id, "outcome_unknown")
 
+    /** The Pi's software and whether a newer version is out; see [PiSoftware]. */
+    suspend fun updateCheck(): UpdateCheck = client.get("$serverUrl/api/status/updates").body()
+
+    /** Whether the Pi is installing an update right now. */
+    suspend fun updateOperation(): UpdateOperation = client.get("$serverUrl/api/status/update-operation").body()
+
     fun close() = client.close()
 }

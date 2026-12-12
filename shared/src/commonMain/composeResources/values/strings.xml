@@ -128,4 +128,13 @@
     <string name="open_source_licenses_text">The libraries MusicPi is built from, and their licenses.</string>
     <string name="licenses_text">MusicPi is built with these libraries. Tap one to read its license.</string>
     <string name="tunein_credit">Station search, station names and logos come from TuneIn.</string>
+    <string name="pi_software">Software</string>
+    <string name="pi_version_development">Development build %1$s</string>
+    <string name="pi_version_local">Local build %1$s</string>
+    <string name="pi_update_available">Update available</string>
+    <string name="pi_updating">Installing an update…</string>
+    <string name="update_title">Update for your Pi</string>
+    <string name="update_text">Version %1$s is available for your Pi. Updates are installed on the Pi's System page in a browser and need the administrator password.</string>
+    <string name="update_browser_warning">Your browser does not know your Pi's own certificate yet and will warn that the connection is not private. If the address is %1$s, it is your Pi and you can continue (Chrome: Advanced → Proceed; Safari: Show Details → visit this website).</string>
+    <string name="open_pi_page">Open the Pi's page</string>
 </resources>

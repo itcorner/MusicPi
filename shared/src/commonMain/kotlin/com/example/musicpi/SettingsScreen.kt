@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +84,12 @@ import musicpi.shared.generated.resources.keep_address
 import musicpi.shared.generated.resources.looking_for_pis
 import musicpi.shared.generated.resources.no_connection
 import musicpi.shared.generated.resources.not_an_address
+import musicpi.shared.generated.resources.open_pi_page
+import musicpi.shared.generated.resources.pi_software
+import musicpi.shared.generated.resources.pi_update_available
+import musicpi.shared.generated.resources.pi_updating
+import musicpi.shared.generated.resources.pi_version_development
+import musicpi.shared.generated.resources.pi_version_local
 import musicpi.shared.generated.resources.pis_on_network
 import musicpi.shared.generated.resources.save_anyway
 import musicpi.shared.generated.resources.settings
@@ -93,6 +101,9 @@ import musicpi.shared.generated.resources.theme_system
 import musicpi.shared.generated.resources.this_phone
 import musicpi.shared.generated.resources.this_pi
 import musicpi.shared.generated.resources.trusted_certificate
+import musicpi.shared.generated.resources.update_browser_warning
+import musicpi.shared.generated.resources.update_text
+import musicpi.shared.generated.resources.update_title
 import musicpi.shared.generated.resources.use_test_env
 import musicpi.shared.generated.resources.your_pi
 import org.jetbrains.compose.resources.painterResource
@@ -103,6 +114,8 @@ import org.jetbrains.compose.resources.stringResource
 fun SettingsScreen(
     /** The saved Pi, or null during the first setup. */
     current: Server?,
+    /** What the saved Pi says about its software, or null. */
+    piSoftware: PiSoftware?,
     /** The Pis that announce themselves on the network. */
     found: List<FoundServer>,
     offerTestServer: Boolean,
@@ -127,6 +140,7 @@ fun SettingsScreen(
     var unreachableUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var connecting by remember { mutableStateOf(false) }
     var toConfirm by remember { mutableStateOf<ConnectResult.ConfirmCa?>(null) }
+    var showUpdate by remember { mutableStateOf(false) }
     // Ends together with this screen, so leaving it also cancels a running attempt.
     val scope = rememberCoroutineScope()
 
@@ -162,6 +176,11 @@ fun SettingsScreen(
     fun connectToTyped() {
         val url = toServerUrl(address)
         if (url == null) problem = uiText(Res.string.not_an_address) else tryAddresses(listOf(url))
+    }
+
+    val update = piSoftware?.update
+    if (showUpdate && current != null && update != null) {
+        UpdateDialog(current, update, onDismiss = { showUpdate = false })
     }
 
     toConfirm?.let { question ->
@@ -212,7 +231,8 @@ fun SettingsScreen(
         ) {
             if (current != null) {
                 Section(stringResource(Res.string.your_pi)) {
-                    CurrentPi(current)
+                    // Everything about this Pi is in its card; choosing another one is an action below it.
+                    CurrentPi(current, piSoftware, onShowUpdate = { showUpdate = true })
                     if (!changing) {
                         OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.change_pi)) }
                     }
@@ -343,16 +363,77 @@ internal fun NavigationRow(title: String, onClick: () -> Unit, text: String? = n
     }
 }
 
-/** The Pi the app is connected to: its address and the certificate the user trusted. */
+/** The Pi the app is connected to: its address, the certificate the user trusted and its software. */
 @Composable
-private fun CurrentPi(server: Server) {
+private fun CurrentPi(server: Server, software: PiSoftware?, onShowUpdate: () -> Unit) {
     PiCard {
         Text(server.url.substringAfter("://"), style = MaterialTheme.typography.titleMedium)
         Hint(
             server.ca?.let { stringResource(Res.string.trusted_certificate, it.fingerprint.take(11)) }
                 ?: stringResource(Res.string.system_certificate),
         )
+        software?.version?.let { version ->
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.pi_software), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(versionText(version), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        val update = software?.update
+        if (software?.updating == true) {
+            Text(stringResource(Res.string.pi_updating), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        } else if (update != null) {
+            Row(
+                // The whole row opens what to do about it.
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onShowUpdate).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Badge(containerColor = MaterialTheme.colorScheme.primary)
+                Text(stringResource(Res.string.pi_update_available), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                Text(versionText(update), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Icon(painterResource(Res.drawable.chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
     }
+}
+
+/** A version of the Pi's software as people read it: `1.0.0`, "Development build e01d651". */
+@Composable
+internal fun versionText(version: PiVersion): String = when (version) {
+    is PiVersion.Release -> version.name
+    is PiVersion.Development -> stringResource(Res.string.pi_version_development, version.revision)
+    is PiVersion.Local -> stringResource(Res.string.pi_version_local, version.revision)
+}
+
+/**
+ * What to do about an update: installing needs the administrator, on the Pi's System page in a browser. Says
+ * beforehand when that browser will warn about the Pi's certificate.
+ */
+@Composable
+private fun UpdateDialog(server: Server, update: PiVersion, onDismiss: () -> Unit) {
+    val links = LocalUriHandler.current
+    // Checked each time, so a certificate installed meanwhile counts.
+    val trusted = remember { server.ca == null || phoneTrusts(server.ca) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.update_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.update_text, versionText(update)))
+                if (!trusted) {
+                    Text(stringResource(Res.string.update_browser_warning, server.url.substringAfter("://")))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                links.openUri(systemPageUrl(server))
+            }) { Text(stringResource(Res.string.open_pi_page)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 /** One Pi from the network search: the connected one is marked, the others can be connected to. */
@@ -471,6 +552,7 @@ private fun SettingsScreenPreview() {
     MusicPiTheme {
         SettingsScreen(
             current = Server("https://musicpi.local"),
+            piSoftware = PiSoftware(PiVersion.Release("1.0.0-rc.4"), PiVersion.Release("1.0.0"), updating = false),
             found = listOf(FoundServer("musicpi", listOf("https://musicpi.local"))),
             offerTestServer = true,
             appLock = false,

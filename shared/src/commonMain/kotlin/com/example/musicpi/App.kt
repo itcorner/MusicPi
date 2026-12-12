@@ -127,6 +127,8 @@ fun App(
                 // cannot be read, reached by screen readers or touched. Unlocking keeps it as it is: nothing reloads.
                 Box(if (locked) Modifier.blur(8.dp).ignoreTouches().clearAndSetSemantics {} else Modifier) {
                     val server = current.server
+                    // Read again whenever the settings open, so they show what the Pi says now.
+                    val piSoftware = rememberPiSoftware(server, reload = settingsOpen)
                     // Once per start, when there is a Pi to reach; at the first start only when the user goes to find it.
                     var askedForNetwork by rememberSaveable { mutableStateOf(false) }
                     if (server != null && !askedForNetwork) {
@@ -165,6 +167,7 @@ fun App(
                         SettingsPage.Licenses -> LicensesScreen(onBack = up)
                         SettingsPage.Main -> SettingsScreen(
                             current = server,
+                            piSoftware = piSoftware,
                             found = found,
                             offerTestServer = offerTestServer,
                             appLock = current.appLock,
