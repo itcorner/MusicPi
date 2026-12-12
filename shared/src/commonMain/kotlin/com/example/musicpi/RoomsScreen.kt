@@ -62,7 +62,6 @@ import musicpi.shared.generated.resources.move_down
 import musicpi.shared.generated.resources.move_up
 import musicpi.shared.generated.resources.problem_config
 import musicpi.shared.generated.resources.problem_controller
-import musicpi.shared.generated.resources.settings
 import musicpi.shared.generated.resources.switch_off
 import musicpi.shared.generated.resources.tab_rooms
 import org.jetbrains.compose.resources.painterResource
@@ -81,6 +80,8 @@ fun RoomsScreen(
     onSourceChange: (Zone, Int) -> Unit,
     onVolumeChange: (Zone, Int) -> Unit,
     onOpenSettings: () -> Unit,
+    /** A dot on Settings: the Pi has an update not yet seen. */
+    updateDot: Boolean = false,
     modifier: Modifier = Modifier,
     /** Switches every room off; asked first. */
     onAllOff: () -> Unit = {},
@@ -122,7 +123,7 @@ fun RoomsScreen(
                             }
                             // One room has nothing to arrange.
                             if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text(stringResource(Res.string.arrange)) }
-                            TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings)) }
+                            SettingsButton(dot = updateDot, onClick = onOpenSettings)
                         }
                     },
                 )

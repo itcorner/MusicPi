@@ -137,4 +137,7 @@
     <string name="update_text">Version %1$s ist für deinen Pi verfügbar. Updates werden auf der Systemseite des Pi im Browser installiert und brauchen das Administrator-Passwort.</string>
     <string name="update_browser_warning">Dein Browser kennt das eigene Zertifikat deines Pi noch nicht und warnt, dass die Verbindung nicht privat ist. Wenn die Adresse %1$s ist, ist es dein Pi und du kannst fortfahren (Chrome: Erweitert → Weiter; Safari: Details einblenden → Website besuchen).</string>
     <string name="open_pi_page">Seite des Pi öffnen</string>
+    <string name="update_notices_title">Update-Hinweise zeigen</string>
+    <string name="update_notices_text">Ein Punkt bei Einstellungen, wenn dein Pi ein Update hat. Gedacht für das Handy der Person, die Updates installiert.</string>
+    <string name="settings_update_available">Einstellungen, ein Update für deinen Pi ist verfügbar</string>
 </resources>

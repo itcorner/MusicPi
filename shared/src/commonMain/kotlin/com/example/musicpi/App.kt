@@ -129,6 +129,13 @@ fun App(
                     val server = current.server
                     // Read again whenever the settings open, so they show what the Pi says now.
                     val piSoftware = rememberPiSoftware(server, reload = settingsOpen)
+                    val updateNotices by settings.updateNotices.collectAsStateWithLifecycle(false)
+                    val seenUpdate by settings.seenUpdate.collectAsStateWithLifecycle(null)
+                    val unseenUpdate = piSoftware?.update?.key?.takeIf { it != seenUpdate }
+                    // Seen once the settings show it; the dot comes back only for the next version.
+                    if (settingsOpen && settingsPage == SettingsPage.Main && unseenUpdate != null) {
+                        LaunchedEffect(unseenUpdate) { settings.setSeenUpdate(unseenUpdate) }
+                    }
                     // Once per start, when there is a Pi to reach; at the first start only when the user goes to find it.
                     var askedForNetwork by rememberSaveable { mutableStateOf(false) }
                     if (server != null && !askedForNetwork) {
@@ -172,6 +179,8 @@ fun App(
                             offerTestServer = offerTestServer,
                             appLock = current.appLock,
                             appLockAvailable = lockAvailable,
+                            updateNotices = updateNotices,
+                            onUpdateNoticesChange = { on -> scope.launch { settings.setUpdateNotices(on) } },
                             theme = current.theme,
                             onThemeChange = { theme -> scope.launch { settings.setTheme(theme) } },
                             onAppLockChange = { on ->
@@ -210,6 +219,7 @@ fun App(
                             tab = tab,
                             onTabChange = { tab = it },
                             onOpenSettings = { settingsOpen = true },
+                            updateDot = updateNotices && unseenUpdate != null,
                         )
                     }
                 }
@@ -232,6 +242,7 @@ private fun ConnectedRooms(
     tab: Tab,
     onTabChange: (Tab) -> Unit,
     onOpenSettings: () -> Unit,
+    updateDot: Boolean,
 ) {
     // The key gives every Pi its own view model, so rooms of another one never show up.
     val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server), networkChanges) }
@@ -342,6 +353,7 @@ private fun ConnectedRooms(
             search = radio::search,
             onOpenSettings = onOpenSettings,
             bottomBar = bottomBar,
+            updateDot = updateDot,
         )
     } else {
         RoomsScreen(
@@ -354,6 +366,7 @@ private fun ConnectedRooms(
             onAllOff = viewModel::allOff,
             onOpenSettings = onOpenSettings,
             bottomBar = bottomBar,
+            updateDot = updateDot,
         )
     }
     }

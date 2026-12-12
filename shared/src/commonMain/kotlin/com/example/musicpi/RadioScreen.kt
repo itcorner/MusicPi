@@ -112,7 +112,6 @@ import musicpi.shared.generated.resources.remove_question
 import musicpi.shared.generated.resources.search_placeholder
 import musicpi.shared.generated.resources.search_unavailable
 import musicpi.shared.generated.resources.searching
-import musicpi.shared.generated.resources.settings
 import musicpi.shared.generated.resources.station_for
 import musicpi.shared.generated.resources.stopped
 import musicpi.shared.generated.resources.tab_radio
@@ -134,6 +133,8 @@ fun RadioScreen(
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** A dot on Settings: the Pi has an update not yet seen. */
+    updateDot: Boolean = false,
 ) {
     var choosingFor by remember { mutableStateOf<String?>(null) }
     val outputs = state.playback?.outputs.orEmpty()
@@ -146,7 +147,7 @@ fun RadioScreen(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     title = { ScreenTitle(stringResource(Res.string.tab_radio)) },
-                    actions = { TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.settings)) } },
+                    actions = { SettingsButton(dot = updateDot, onClick = onOpenSettings) },
                 )
             }
         },

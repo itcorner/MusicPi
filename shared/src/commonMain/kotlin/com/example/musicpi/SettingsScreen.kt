@@ -102,6 +102,8 @@ import musicpi.shared.generated.resources.this_phone
 import musicpi.shared.generated.resources.this_pi
 import musicpi.shared.generated.resources.trusted_certificate
 import musicpi.shared.generated.resources.update_browser_warning
+import musicpi.shared.generated.resources.update_notices_text
+import musicpi.shared.generated.resources.update_notices_title
 import musicpi.shared.generated.resources.update_text
 import musicpi.shared.generated.resources.update_title
 import musicpi.shared.generated.resources.use_test_env
@@ -124,6 +126,9 @@ fun SettingsScreen(
     /** False when the phone has no screen lock to ask for. */
     appLockAvailable: Boolean,
     onAppLockChange: (Boolean) -> Unit,
+    /** Whether this phone shows a dot on Settings when the Pi has an update. */
+    updateNotices: Boolean,
+    onUpdateNoticesChange: (Boolean) -> Unit,
     theme: ThemeChoice,
     onThemeChange: (ThemeChoice) -> Unit,
     connect: suspend (String) -> ConnectResult,
@@ -299,6 +304,12 @@ fun SettingsScreen(
                 // During the first setup there is nothing to protect yet.
                 if (current != null) {
                     AppLockSwitch(on = appLock, available = appLockAvailable, onChange = onAppLockChange)
+                    SwitchRow(
+                        title = stringResource(Res.string.update_notices_title),
+                        text = stringResource(Res.string.update_notices_text),
+                        on = updateNotices,
+                        onChange = onUpdateNoticesChange,
+                    )
                 }
             }
             if (offerTestServer) {
@@ -494,7 +505,18 @@ private fun ThemePicker(theme: ThemeChoice, onChange: (ThemeChoice) -> Unit) {
 @Composable
 private fun AppLockSwitch(on: Boolean, available: Boolean, onChange: (Boolean) -> Unit) {
     // Turning it off stays possible after the screen lock was removed.
-    val enabled = available || on
+    SwitchRow(
+        title = stringResource(Res.string.app_lock_title),
+        text = if (available) stringResource(Res.string.app_lock_text) else stringResource(Res.string.app_lock_unavailable),
+        on = on,
+        onChange = onChange,
+        enabled = available || on,
+    )
+}
+
+/** A setting that is on or off, with a title and an explanation. */
+@Composable
+private fun SwitchRow(title: String, text: String, on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     Row(
         // The whole row reacts to a tap, and screen readers announce it as one switch.
         modifier = Modifier.fillMaxWidth().toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onChange),
@@ -502,13 +524,9 @@ private fun AppLockSwitch(on: Boolean, available: Boolean, onChange: (Boolean) -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(Res.string.app_lock_title), style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
-                text = if (available) {
-                    stringResource(Res.string.app_lock_text)
-                } else {
-                    stringResource(Res.string.app_lock_unavailable)
-                },
+                text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -558,6 +576,8 @@ private fun SettingsScreenPreview() {
             appLock = false,
             appLockAvailable = true,
             onAppLockChange = {},
+            updateNotices = false,
+            onUpdateNoticesChange = {},
             theme = ThemeChoice.System,
             onThemeChange = {},
             connect = { ConnectResult.Unreachable },

@@ -64,6 +64,20 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { saved -> saved[ROOM_ORDER] = keys.joinToString(",") }
     }
 
+    /** Whether a dot on Settings points out updates for the Pi. Off by default: only who installs updates needs it. */
+    val updateNotices: Flow<Boolean> = store.data.map { saved -> saved[UPDATE_NOTICES] ?: false }
+
+    suspend fun setUpdateNotices(on: Boolean) {
+        store.edit { saved -> saved[UPDATE_NOTICES] = on }
+    }
+
+    /** The update ([PiVersion.key]) last seen in the settings: its dot is not shown again. */
+    val seenUpdate: Flow<String?> = store.data.map { saved -> saved[SEEN_UPDATE] }
+
+    suspend fun setSeenUpdate(key: String) {
+        store.edit { saved -> saved[SEEN_UPDATE] = key }
+    }
+
     private companion object {
         val SERVER_URL = stringPreferencesKey("server_url")
         val SERVER_CA = stringPreferencesKey("server_ca")
@@ -72,6 +86,8 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val THEME = stringPreferencesKey("theme")
         val ROOM_ORDER = stringPreferencesKey("room_order")
+        val UPDATE_NOTICES = booleanPreferencesKey("update_notices")
+        val SEEN_UPDATE = stringPreferencesKey("seen_update")
     }
 }
 
