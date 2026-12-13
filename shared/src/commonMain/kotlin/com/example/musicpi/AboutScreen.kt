@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,6 +37,8 @@ import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryBadges
 import com.mikepenz.aboutlibraries.ui.compose.variant.LibraryDetailMode
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.m3.libraryColors
+import com.mikepenz.aboutlibraries.ui.compose.m3.style.accentDerivedLicenseHueResolver
+import com.mikepenz.aboutlibraries.ui.compose.m3.style.m3VariantColors
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.about_text
 import musicpi.shared.generated.resources.about_title
@@ -117,6 +120,11 @@ fun LicensesScreen(onBack: () -> Unit) {
             colors = LibraryDefaults.libraryColors(libraryBackgroundColor = Color.Transparent,
                 libraryContentColor = MaterialTheme.colorScheme.onSurface,
                 dialogBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            // The license chips' colours follow the phone's dark mode unless told otherwise; the app can have its own
+            // (Settings > Appearance), and light chips on the light theme were hard to read.
+            variantColors = LibraryDefaults.m3VariantColors(
+                licenseHueResolver = accentDerivedLicenseHueResolver(isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f),
+            ),
             detailMode = LibraryDetailMode.Dialog,
             licenseDialogConfirmText = stringResource(Res.string.close),
             header = {
