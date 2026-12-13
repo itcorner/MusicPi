@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import musicpi.shared.generated.resources.setup_2
 import musicpi.shared.generated.resources.setup_3
 import musicpi.shared.generated.resources.setup_4
 import musicpi.shared.generated.resources.setup_title
+import musicpi.shared.generated.resources.try_demo
 import musicpi.shared.generated.resources.welcome_later
 import musicpi.shared.generated.resources.welcome_text
 import musicpi.shared.generated.resources.welcome_title
@@ -66,7 +68,7 @@ import org.jetbrains.compose.resources.stringResource
  * illustration takes the height that is left and shrinks on small phones.
  */
 @Composable
-fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
+fun WelcomeScreen(onStart: () -> Unit, onDemo: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = 560.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -91,6 +93,8 @@ fun WelcomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
             )
             SetupSteps()
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text(stringResource(Res.string.find_my_pi)) }
+            // Quieter than finding the Pi: for a look at the app before (or without) having one.
+            TextButton(onClick = onDemo, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.try_demo)) }
             Text(
                 stringResource(Res.string.welcome_later),
                 style = MaterialTheme.typography.bodySmall,
@@ -264,5 +268,5 @@ internal val IconBar = Color(0xFF5BB9FF)
 @Preview
 @Composable
 private fun WelcomeScreenPreview() {
-    MusicPiTheme { WelcomeScreen(onStart = {}) }
+    MusicPiTheme { WelcomeScreen(onStart = {}, onDemo = {}) }
 }

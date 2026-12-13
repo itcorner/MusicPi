@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,6 +110,8 @@ fun App(
             // Rooms or Radio. Kept here, outside the tabs, so that closing the settings returns to the tab they were
             // opened from; it also survives turning the phone.
             var tab by rememberSaveable { mutableStateOf(Tab.Rooms) }
+            // Trying the app with a made-up Pi (see DemoPi). Not saved: the next start begins at the welcome again.
+            var demo by rememberSaveable { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
 
             val appLock = viewModel { AppLock() }
@@ -127,6 +130,8 @@ fun App(
                 // cannot be read, reached by screen readers or touched. Unlocking keeps it as it is: nothing reloads.
                 Box(if (locked) Modifier.blur(8.dp).ignoreTouches().clearAndSetSemantics {} else Modifier) {
                     val server = current.server
+                    // Only until a real Pi is chosen.
+                    val inDemo = demo && server == null
                     // Read again whenever the settings open, so they show what the Pi says now.
                     val piSoftware = rememberPiSoftware(server, reload = settingsOpen)
                     val updateNotices by settings.updateNotices.collectAsStateWithLifecycle(false)
@@ -144,16 +149,19 @@ fun App(
                             askLocalNetwork()
                         }
                     }
-                    if (server == null && !settingsOpen) {
+                    if (server == null && !inDemo && !settingsOpen) {
                         // The first start: what the app does and how the setup goes, before the settings.
-                        WelcomeScreen(onStart = {
-                            if (!askedForNetwork) {
-                                askedForNetwork = true
-                                askLocalNetwork()
-                            }
-                            settingsOpen = true
-                        })
-                    } else if (server == null || settingsOpen) {
+                        WelcomeScreen(
+                            onStart = {
+                                if (!askedForNetwork) {
+                                    askedForNetwork = true
+                                    askLocalNetwork()
+                                }
+                                settingsOpen = true
+                            },
+                            onDemo = { demo = true },
+                        )
+                    } else if ((server == null && !inDemo) || settingsOpen) {
                         // Back leads to the rooms, or during the first setup to the welcome screen; from About and the
                         // licenses one page up.
                         val close = { settingsOpen = false; settingsPage = SettingsPage.Main }
@@ -202,15 +210,37 @@ fun App(
                                     val samePi = server?.ca != null && newServer.ca == server.ca
                                     settings.setServer(if (samePi) newServer.withAddresses(server.allUrls) else newServer)
                                     settingsOpen = false
+                                    demo = false
                                 }
                             },
                             onBack = close,
                             onOpenAbout = { settingsPage = SettingsPage.About },
                         )
                         }
+                    } else if (server == null) {
+                        // The demo: the same screens, with the made-up Pi instead of a real one. Its room order is
+                        // kept only in memory, so it never mixes with the order of the real rooms.
+                        val demoPi = viewModel { DemoSession() }.pi(demoRoomNames())
+                        var demoOrder by rememberSaveable { mutableStateOf(emptyList<String>()) }
+                        CompositionLocalProvider(LocalDemo provides true) {
+                            ConnectedRooms(
+                                server = DEMO_SERVER,
+                                openApi = { demoPi },
+                                discovery = emptyFlow(),
+                                networkChanges = emptyFlow(),
+                                onServerChange = {},
+                                roomOrder = demoOrder,
+                                onRoomOrderChange = { demoOrder = it },
+                                tab = tab,
+                                onTabChange = { tab = it },
+                                onOpenSettings = { settingsOpen = true },
+                                updateDot = false,
+                            )
+                        }
                     } else {
                         ConnectedRooms(
                             server = server,
+                            openApi = { RoomsApi(server) },
                             discovery = discovery,
                             networkChanges = networkChanges,
                             onServerChange = { changed -> scope.launch { settings.setServer(changed) } },
@@ -234,6 +264,8 @@ fun App(
 @Composable
 private fun ConnectedRooms(
     server: Server,
+    /** Makes the connection the screens use: to [server], or to the made-up Pi of the demo. */
+    openApi: () -> PiApi,
     discovery: Flow<List<FoundServer>>,
     networkChanges: Flow<Unit>,
     onServerChange: (Server) -> Unit,
@@ -245,7 +277,7 @@ private fun ConnectedRooms(
     updateDot: Boolean,
 ) {
     // The key gives every Pi its own view model, so rooms of another one never show up.
-    val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(RoomsApi(server), networkChanges) }
+    val viewModel = viewModel(key = "${server.url} ${server.ca?.fingerprint}") { RoomsViewModel(openApi(), networkChanges) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Connected while the rooms are visible, disconnected in the settings and in the background.
@@ -340,7 +372,7 @@ private fun ConnectedRooms(
     // Always this box, only its modifier changes: the screen keeps its state (scroll position, open sheets) behind the dialog.
     Box(if (showReconnect) Modifier.blur(4.dp).clearAndSetSemantics {} else Modifier) {
     if (tab == Tab.Radio) {
-        val radio = viewModel(key = "radio ${server.url} ${server.ca?.fingerprint}") { RadioViewModel(RoomsApi(server)) }
+        val radio = viewModel(key = "radio ${server.url} ${server.ca?.fingerprint}") { RadioViewModel(openApi()) }
         val radioState by radio.state.collectAsStateWithLifecycle()
         LaunchedEffect(radio, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { radio.follow() }
