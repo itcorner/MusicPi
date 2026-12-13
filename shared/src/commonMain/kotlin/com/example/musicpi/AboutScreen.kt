@@ -122,7 +122,12 @@ fun LicensesScreen(onBack: () -> Unit) {
                 dialogBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             // The license chips' colours follow the phone's dark mode unless told otherwise; the app can have its own
             // (Settings > Appearance), and light chips on the light theme were hard to read.
+            // Transparent rows: the app's background runs on to the end of the page, without a band of the theme's
+            // surface colour where the list ends.
             variantColors = LibraryDefaults.m3VariantColors(
+                headerBackground = Color.Transparent,
+                rowBackground = Color.Transparent,
+                rowExpandedBackground = Color.Transparent,
                 licenseHueResolver = accentDerivedLicenseHueResolver(isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f),
             ),
             detailMode = LibraryDetailMode.Dialog,
