@@ -38,10 +38,10 @@ Compose Multiplatform.
 
 ## Installing
 
-**Android:** download `MusicPi-<version>.apk` from the [releases](https://github.com/itcorner/MusicPi/releases) on the
-phone and open it. Android asks once to allow installing apps from the browser. To be told about new versions, add
-the repository in [Obtainium](https://github.com/ImranR98/Obtainium); Android does not update an app installed this
-way by itself.
+**Android:** install it with [Obtainium](https://github.com/ImranR98/Obtainium), which also keeps it up to date:
+see [Getting started on Android](docs/install-android.md), including release candidates. Or download
+`MusicPi-<version>.apk` from the [releases](https://github.com/itcorner/MusicPi/releases) on the phone and open it;
+Android does not update an app installed this way by itself.
 
 **iOS:** build it yourself with Xcode, see [iOS](#ios) below.
 
