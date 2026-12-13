@@ -79,7 +79,6 @@ internal fun DemoBadge() {
         // The colors and lettering of the selected tab at the bottom, so the two belong together.
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier.padding(start = 12.dp),
     ) {
         Text(
             stringResource(Res.string.demo),

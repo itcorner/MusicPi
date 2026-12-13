@@ -18,14 +18,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +43,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import musicpi.shared.generated.resources.Res
-import musicpi.shared.generated.resources.all_off
 import musicpi.shared.generated.resources.all_off_many
 import musicpi.shared.generated.resources.all_off_one
 import musicpi.shared.generated.resources.all_off_question
@@ -57,7 +52,6 @@ import musicpi.shared.generated.resources.arrange_rooms_title
 import musicpi.shared.generated.resources.cancel
 import musicpi.shared.generated.resources.done
 import musicpi.shared.generated.resources.drag_handle
-import musicpi.shared.generated.resources.icon_power
 import musicpi.shared.generated.resources.move_down
 import musicpi.shared.generated.resources.move_up
 import musicpi.shared.generated.resources.problem_config
@@ -105,28 +99,21 @@ fun RoomsScreen(
         bottomBar = { if (!arranging) bottomBar() },
         topBar = {
             FadingTopBar {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                    title = { ScreenTitle(if (arranging) stringResource(Res.string.arrange_rooms_title) else stringResource(Res.string.tab_rooms)) },
-                    actions = {
-                        if (arranging) {
-                            TextButton(onClick = { arranging = false }) { Text(stringResource(Res.string.done)) }
-                        } else {
-                            // Like the web page's System off; dimmed when every room is off already.
-                            IconButton(onClick = { confirmAllOff = true }, enabled = roomsOn.isNotEmpty()) {
-                                // Red while a room is on, so it is clear what it does; grey and dimmed when all are off.
-                            Icon(
-                                painterResource(Res.drawable.icon_power),
-                                contentDescription = stringResource(Res.string.all_off),
-                                tint = if (roomsOn.isNotEmpty()) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                            )
-                            }
-                            // One room has nothing to arrange.
-                            if (zones.size > 1) TextButton(onClick = { arranging = true }) { Text(stringResource(Res.string.arrange)) }
-                            SettingsButton(dot = updateDot, onClick = onOpenSettings)
-                        }
-                    },
-                )
+                if (arranging) {
+                    MainTitleBar(title = stringResource(Res.string.arrange_rooms_title)) {
+                        TextButton(onClick = { arranging = false }) { Text(stringResource(Res.string.done)) }
+                    }
+                } else {
+                    MainTitleBar(
+                        title = stringResource(Res.string.tab_rooms),
+                        // Like the web page's System off; grey and dimmed when every room is off already.
+                        center = { SystemOffButton(enabled = roomsOn.isNotEmpty(), onClick = { confirmAllOff = true }) },
+                    ) {
+                        // One room has nothing to arrange.
+                        if (zones.size > 1) ArrangeButton(onClick = { arranging = true })
+                        SettingsButton(dot = updateDot, onClick = onOpenSettings)
+                    }
+                }
             }
         },
     ) { barPadding ->

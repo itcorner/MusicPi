@@ -354,10 +354,7 @@ fun SettingsScreen(
 /** A page title, bold so that it reads as the heading of the screen. */
 @Composable
 internal fun ScreenTitle(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        DemoBadge()
-    }
+    Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
 /** A group of settings under a bold heading. */

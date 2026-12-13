@@ -12,6 +12,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -69,12 +73,16 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun WelcomeScreen(onStart: () -> Unit, onDemo: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxHeight().padding(horizontal = 24.dp, vertical = 16.dp),
+            // At least the screen's height, so the illustration takes what is left; with large text on a small phone
+            // the rest is taller than the screen, and then it scrolls, so the buttons can always be reached.
+            modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).widthIn(max = 560.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // Clipped: when no room is left, it shrinks away instead of being drawn over the title.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
                 WelcomeArt(Modifier.heightIn(max = 260.dp).fillMaxHeight().aspectRatio(1f))
             }
             Text(
