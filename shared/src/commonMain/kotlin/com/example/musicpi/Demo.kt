@@ -35,9 +35,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 val LocalDemo = staticCompositionLocalOf { false }
 
-/** Stands for the made-up Pi where the screens want a [Server]; it is never saved or connected to. */
-internal val DEMO_SERVER = Server(url = "demo")
-
 /** The demo's room names, in the phone's language. */
 @Composable
 internal fun demoRoomNames(): List<String> =
@@ -45,13 +42,26 @@ internal fun demoRoomNames(): List<String> =
         .map { stringResource(it) }
 
 /**
- * Keeps the made-up Pi while the app runs. A view model rather than `remember`, because the screens' view models hold
+ * Keeps the made-up Pi while the demo runs. A view model rather than `remember`, because the screens' view models hold
  * it too and outlive `remember` when the phone changes, for example, to dark mode.
  */
 internal class DemoSession : ViewModel() {
     private var pi: DemoPi? = null
+    private var run = 0
 
     fun pi(roomNames: List<String>): DemoPi = pi ?: DemoPi(roomNames).also { pi = it }
+
+    /**
+     * Stands for the made-up Pi where the screens want a [Server]; never saved or connected to. Each demo has its own,
+     * so the screens' view models, which are kept by the server's address, start afresh with the next demo too.
+     */
+    val server: Server get() = Server(url = "demo-$run")
+
+    /** Ends this demo: the next one starts as new. */
+    fun leave() {
+        pi = null
+        run++
+    }
 }
 
 /** A small "Demo" label next to the title; tapping it tells what the demo is. */
@@ -61,8 +71,9 @@ internal fun DemoBadge() {
     var explain by remember { mutableStateOf(false) }
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        // The colors of the tonal buttons (Change station), so it fits in rather than standing out.
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.padding(start = 10.dp),
     ) {
         Text(

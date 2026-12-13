@@ -132,6 +132,7 @@ fun App(
                     val server = current.server
                     // Only until a real Pi is chosen.
                     val inDemo = demo && server == null
+                    val demoSession = viewModel { DemoSession() }
                     // Read again whenever the settings open, so they show what the Pi says now.
                     val piSoftware = rememberPiSoftware(server, reload = settingsOpen)
                     val updateNotices by settings.updateNotices.collectAsStateWithLifecycle(false)
@@ -172,8 +173,8 @@ fun App(
                             onBackCompleted = { if (settingsPage == SettingsPage.Main) close() else up() },
                         )
                         // Searches only while this screen is in front, and again after the user allowed access to
-                        // the network.
-                        val found by discovery.collectAsStateWithLifecycle(
+                        // the network. Not in the demo, which has no way to another Pi but leaving it.
+                        val found by remember(inDemo) { if (inDemo) emptyFlow() else discovery }.collectAsStateWithLifecycle(
                             emptyList(),
                             minActiveState = Lifecycle.State.RESUMED,
                         )
@@ -182,6 +183,13 @@ fun App(
                         SettingsPage.Licenses -> LicensesScreen(onBack = up)
                         SettingsPage.Main -> SettingsScreen(
                             current = server,
+                            demo = inDemo,
+                            onLeaveDemo = {
+                                demoSession.leave()
+                                demo = false
+                                tab = Tab.Rooms
+                                close()
+                            },
                             piSoftware = piSoftware,
                             found = found,
                             offerTestServer = offerTestServer,
@@ -220,11 +228,12 @@ fun App(
                     } else if (server == null) {
                         // The demo: the same screens, with the made-up Pi instead of a real one. Its room order is
                         // kept only in memory, so it never mixes with the order of the real rooms.
-                        val demoPi = viewModel { DemoSession() }.pi(demoRoomNames())
+                        val session = demoSession
+                        val demoPi = session.pi(demoRoomNames())
                         var demoOrder by rememberSaveable { mutableStateOf(emptyList<String>()) }
                         CompositionLocalProvider(LocalDemo provides true) {
                             ConnectedRooms(
-                                server = DEMO_SERVER,
+                                server = session.server,
                                 openApi = { demoPi },
                                 discovery = emptyFlow(),
                                 networkChanges = emptyFlow(),

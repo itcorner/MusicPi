@@ -92,6 +92,9 @@ import musicpi.shared.generated.resources.pi_version_development
 import musicpi.shared.generated.resources.pi_version_local
 import musicpi.shared.generated.resources.pis_on_network
 import musicpi.shared.generated.resources.save_anyway
+import musicpi.shared.generated.resources.demo_pi
+import musicpi.shared.generated.resources.demo_pi_text
+import musicpi.shared.generated.resources.leave_demo
 import musicpi.shared.generated.resources.settings
 import musicpi.shared.generated.resources.system_certificate
 import musicpi.shared.generated.resources.test_env_hint
@@ -114,8 +117,12 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    /** The saved Pi, or null during the first setup. */
+    /** The saved Pi, or null during the first setup and the demo. */
     current: Server?,
+    /** In the demo, which has its made-up Pi and no way to another one but leaving it. */
+    demo: Boolean = false,
+    /** Ends the demo and goes back to the welcome. */
+    onLeaveDemo: () -> Unit = {},
     /** What the saved Pi says about its software, or null. */
     piSoftware: PiSoftware?,
     /** The Pis that announce themselves on the network. */
@@ -212,13 +219,13 @@ fun SettingsScreen(
             FadingTopBar {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                    title = { ScreenTitle(if (current == null) stringResource(Res.string.connect_title) else stringResource(Res.string.settings)) },
+                    title = { ScreenTitle(if (current == null && !demo) stringResource(Res.string.connect_title) else stringResource(Res.string.settings)) },
                     navigationIcon = {
                         if (onBack != null) {
                             IconButton(onClick = onBack) {
                                 Icon(
                                     painterResource(Res.drawable.arrow_back),
-                                    contentDescription = if (current == null) stringResource(Res.string.back_to_welcome) else stringResource(Res.string.back),
+                                    contentDescription = if (current == null && !demo) stringResource(Res.string.back_to_welcome) else stringResource(Res.string.back),
                                 )
                             }
                         }
@@ -234,7 +241,16 @@ fun SettingsScreen(
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            if (current != null) {
+            if (demo) {
+                // The made-up Pi, like a real one in its card. Finding a real Pi starts at the welcome, after leaving.
+                Section(stringResource(Res.string.your_pi)) {
+                    PiCard {
+                        Text(stringResource(Res.string.demo_pi), style = MaterialTheme.typography.titleMedium)
+                        Hint(stringResource(Res.string.demo_pi_text))
+                    }
+                    OutlinedButton(onClick = onLeaveDemo, modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.leave_demo)) }
+                }
+            } else if (current != null) {
                 Section(stringResource(Res.string.your_pi)) {
                     // Everything about this Pi is in its card; choosing another one is an action below it.
                     CurrentPi(current, piSoftware, onShowUpdate = { showUpdate = true })
@@ -243,7 +259,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            if (changing) {
+            if (changing && !demo) {
                 Section(if (current == null) stringResource(Res.string.pis_on_network) else stringResource(Res.string.choose_other_pi)) {
                     if (found.isEmpty()) {
                         Hint(stringResource(Res.string.looking_for_pis))
@@ -312,7 +328,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            if (offerTestServer) {
+            if (offerTestServer && !demo) {
                 Section(stringResource(Res.string.for_developers)) {
                     Hint(stringResource(Res.string.test_env_hint))
                     OutlinedButton(

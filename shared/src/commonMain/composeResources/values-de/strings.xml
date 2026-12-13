@@ -70,12 +70,15 @@
     <string name="welcome_later">Pi, Aussehen und App-Sperre kannst du später in den Einstellungen ändern.</string>
     <string name="try_demo">Ohne Pi ausprobieren</string>
     <string name="demo">Demo</string>
-    <string name="demo_text">Diese Räume und Sender sind in der App erfunden, zum Ausprobieren: Es spielt nichts, und nichts wird gespeichert. Um deine eigene Anlage zu steuern, öffne die Einstellungen und finde deinen Pi.</string>
+    <string name="demo_text">Diese Räume und Sender sind in der App erfunden, zum Ausprobieren: Es spielt nichts, und nichts wird gespeichert. Um deine eigene Anlage zu steuern, beende die Demo in den Einstellungen und finde deinen Pi.</string>
     <string name="demo_room_1">Wohnzimmer</string>
     <string name="demo_room_2">Küche</string>
     <string name="demo_room_3">Esszimmer</string>
     <string name="demo_room_4">Terrasse</string>
     <string name="demo_room_5">Bad</string>
+    <string name="demo_pi">Demo-Pi</string>
+    <string name="demo_pi_text">In der App erfunden, zum Ausprobieren. Wenn du die Demo beendest, kommst du zurück zum Start und kannst deinen eigenen Pi finden.</string>
+    <string name="leave_demo">Demo beenden</string>
     <string name="setup_title">So funktioniert die Einrichtung</string>
     <string name="setup_1">Verbinde dieses Handy mit demselben WLAN wie deinen Pi.</string>
     <string name="setup_2">Wähle deinen Pi. MusicPi findet ihn selbst, oder du gibst seine Adresse ein.</string>
