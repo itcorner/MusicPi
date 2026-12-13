@@ -35,6 +35,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -129,24 +132,34 @@ private fun SetupSteps() {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() },
             )
-            Step(1, stringResource(Res.string.setup_1))
-            Step(2, stringResource(Res.string.setup_2))
-            Step(3, stringResource(Res.string.setup_3))
-            Step(4, stringResource(Res.string.setup_4))
+            // Lines of each step's text, as laid out. All numbers are aligned the same way: centred beside texts of one
+            // or two lines, beside the first line as soon as any step needs more (small phones, large text).
+            var lines by remember { mutableStateOf(mapOf<Int, Int>()) }
+            val firstLine = lines.values.any { it > 2 }
+            listOf(Res.string.setup_1, Res.string.setup_2, Res.string.setup_3, Res.string.setup_4).forEachIndexed { index, text ->
+                Step(index + 1, stringResource(text), firstLine) { count -> if (lines[index] != count) lines = lines + (index to count) }
+            }
         }
     }
 }
 
 @Composable
-private fun Step(number: Int, text: String) {
+private fun Step(number: Int, text: String, firstLine: Boolean, onLines: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Beside the first line: the number stands on the same baseline as the text's first line.
+        val align = if (firstLine) Modifier.alignByBaseline() else Modifier
         Box(
-            Modifier.size(24.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            align.size(24.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text("$number", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary)
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = align.weight(1f),
+            onTextLayout = { onLines(it.lineCount) },
+        )
     }
 }
 
