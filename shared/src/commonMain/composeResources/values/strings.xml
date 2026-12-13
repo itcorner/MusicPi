@@ -70,7 +70,7 @@
     <string name="welcome_later">You can change the Pi, the appearance and the app lock later in Settings.</string>
     <string name="try_demo">Try without a Pi</string>
     <string name="demo">Demo</string>
-    <string name="demo_text">These rooms and stations are made up inside the app, for trying it out: nothing plays and nothing is kept. To control your own system, leave the demo in Settings and find your Pi.</string>
+    <string name="demo_text">These rooms and stations are made up inside the app, for trying it out: nothing plays and nothing is kept. To control your own system, leave the demo and find your Pi.</string>
     <string name="demo_room_1">Living room</string>
     <string name="demo_room_2">Kitchen</string>
     <string name="demo_room_3">Dining room</string>

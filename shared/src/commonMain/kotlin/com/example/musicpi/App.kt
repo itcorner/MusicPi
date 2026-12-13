@@ -133,6 +133,14 @@ fun App(
                     // Only until a real Pi is chosen.
                     val inDemo = demo && server == null
                     val demoSession = viewModel { DemoSession() }
+                    // Back to the welcome, from Settings or from the demo's explanation; the next demo starts as new.
+                    val leaveDemo = {
+                        demoSession.leave()
+                        demo = false
+                        tab = Tab.Rooms
+                        settingsOpen = false
+                        settingsPage = SettingsPage.Main
+                    }
                     // Read again whenever the settings open, so they show what the Pi says now.
                     val piSoftware = rememberPiSoftware(server, reload = settingsOpen)
                     val updateNotices by settings.updateNotices.collectAsStateWithLifecycle(false)
@@ -184,12 +192,7 @@ fun App(
                         SettingsPage.Main -> SettingsScreen(
                             current = server,
                             demo = inDemo,
-                            onLeaveDemo = {
-                                demoSession.leave()
-                                demo = false
-                                tab = Tab.Rooms
-                                close()
-                            },
+                            onLeaveDemo = leaveDemo,
                             piSoftware = piSoftware,
                             found = found,
                             offerTestServer = offerTestServer,
@@ -231,7 +234,7 @@ fun App(
                         val session = demoSession
                         val demoPi = session.pi(demoRoomNames())
                         var demoOrder by rememberSaveable { mutableStateOf(emptyList<String>()) }
-                        CompositionLocalProvider(LocalDemo provides true) {
+                        CompositionLocalProvider(LocalDemo provides DemoControls(leave = leaveDemo)) {
                             ConnectedRooms(
                                 server = session.server,
                                 openApi = { demoPi },

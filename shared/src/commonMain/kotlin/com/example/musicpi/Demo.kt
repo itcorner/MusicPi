@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import musicpi.shared.generated.resources.Res
@@ -27,13 +28,17 @@ import musicpi.shared.generated.resources.demo_room_3
 import musicpi.shared.generated.resources.demo_room_4
 import musicpi.shared.generated.resources.demo_room_5
 import musicpi.shared.generated.resources.demo_text
+import musicpi.shared.generated.resources.leave_demo
 import org.jetbrains.compose.resources.stringResource
 
+/** What the demo's screens can do about the demo: so far, end it. */
+class DemoControls(val leave: () -> Unit)
+
 /**
- * True below the demo's screens. A CompositionLocal reaches every composable below where it is provided, without
- * being passed through each of them: here the title bars, which then show [DemoBadge].
+ * Set below the demo's screens, null elsewhere. A CompositionLocal reaches every composable below where it is
+ * provided, without being passed through each of them: here the title bars, which then show [DemoBadge].
  */
-val LocalDemo = staticCompositionLocalOf { false }
+val LocalDemo = staticCompositionLocalOf<DemoControls?> { null }
 
 /** The demo's room names, in the phone's language. */
 @Composable
@@ -64,22 +69,23 @@ internal class DemoSession : ViewModel() {
     }
 }
 
-/** A small "Demo" label next to the title; tapping it tells what the demo is. */
+/** A "Demo" label next to the title; tapping it tells what the demo is and offers to leave it. */
 @Composable
 internal fun DemoBadge() {
-    if (!LocalDemo.current) return
+    val demo = LocalDemo.current ?: return
     var explain by remember { mutableStateOf(false) }
     Surface(
         shape = CircleShape,
-        // The colors of the tonal buttons (Change station), so it fits in rather than standing out.
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.padding(start = 10.dp),
+        // The colors and lettering of the selected tab at the bottom, so the two belong together.
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.padding(start = 12.dp),
     ) {
         Text(
             stringResource(Res.string.demo),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.clickable(role = Role.Button) { explain = true }.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(role = Role.Button) { explain = true }.padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
     if (explain) {
@@ -88,6 +94,12 @@ internal fun DemoBadge() {
             title = { Text(stringResource(Res.string.demo)) },
             text = { Text(stringResource(Res.string.demo_text)) },
             confirmButton = { TextButton(onClick = { explain = false }) { Text(stringResource(Res.string.close)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    explain = false
+                    demo.leave()
+                }) { Text(stringResource(Res.string.leave_demo)) }
+            },
         )
     }
 }

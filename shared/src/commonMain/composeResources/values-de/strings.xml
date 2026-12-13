@@ -70,7 +70,7 @@
     <string name="welcome_later">Pi, Aussehen und App-Sperre kannst du später in den Einstellungen ändern.</string>
     <string name="try_demo">Ohne Pi ausprobieren</string>
     <string name="demo">Demo</string>
-    <string name="demo_text">Diese Räume und Sender sind in der App erfunden, zum Ausprobieren: Es spielt nichts, und nichts wird gespeichert. Um deine eigene Anlage zu steuern, beende die Demo in den Einstellungen und finde deinen Pi.</string>
+    <string name="demo_text">Diese Räume und Sender sind in der App erfunden, zum Ausprobieren: Es spielt nichts, und nichts wird gespeichert. Um deine eigene Anlage zu steuern, beende die Demo und finde deinen Pi.</string>
     <string name="demo_room_1">Wohnzimmer</string>
     <string name="demo_room_2">Küche</string>
     <string name="demo_room_3">Esszimmer</string>
