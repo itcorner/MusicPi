@@ -24,7 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Talks to the Pi's web API. The contract is `web/API.md` in the MPDRussoundPi repository. */
-class RoomsApi(server: Server) {
+class RoomsApi(server: Server) : PiApi {
     private val serverUrl = server.url
     private val client = createHttpClient(server.trust) {
         expectSuccess = true
@@ -39,20 +39,20 @@ class RoomsApi(server: Server) {
         install(SSE)
     }
 
-    suspend fun rooms(): Rooms = client.get("$serverUrl/api/rooms").body()
+    override suspend fun rooms(): Rooms = client.get("$serverUrl/api/rooms").body()
 
-    suspend fun setPower(zone: Zone, power: Boolean): Rooms = change(zone, "power", JsonPrimitive(power))
+    override suspend fun setPower(zone: Zone, power: Boolean): Rooms = change(zone, "power", JsonPrimitive(power))
 
     /** Switches every zone of every controller off (or on), as the web page's System off button does. */
-    suspend fun setSystemPower(power: Boolean): Rooms =
+    override suspend fun setSystemPower(power: Boolean): Rooms =
         client.post("$serverUrl/api/system/power") {
             contentType(ContentType.Application.Json)
             setBody(mapOf("power" to JsonPrimitive(power)))
         }.body()
 
-    suspend fun setSource(zone: Zone, source: Int): Rooms = change(zone, "source", JsonPrimitive(source))
+    override suspend fun setSource(zone: Zone, source: Int): Rooms = change(zone, "source", JsonPrimitive(source))
 
-    suspend fun setVolume(zone: Zone, volume: Int): Rooms = change(zone, "volume", JsonPrimitive(volume))
+    override suspend fun setVolume(zone: Zone, volume: Int): Rooms = change(zone, "volume", JsonPrimitive(volume))
 
     private suspend fun change(zone: Zone, setting: String, value: JsonPrimitive): Rooms =
         client.post("$serverUrl/api/controller/${zone.controller}/zone/${zone.zone}/$setting") {
@@ -64,7 +64,7 @@ class RoomsApi(server: Server) {
      * Emits [PiChange.Connected] once connected, then what changed. Ends when the server closes the stream, which it
      * does every five minutes. Signs of life (`: ping`) are not passed on.
      */
-    fun changes(): Flow<PiChange> = channelFlow {
+    override fun changes(): Flow<PiChange> = channelFlow {
         client.sse(
             urlString = "$serverUrl/api/events",
             request = {
@@ -82,17 +82,17 @@ class RoomsApi(server: Server) {
     }.conflate()
 
     /** The radio players; see [Playback]. */
-    suspend fun playback(): Playback = client.get("$serverUrl/api/playback").body()
+    override suspend fun playback(): Playback = client.get("$serverUrl/api/playback").body()
 
     /** TuneIn stations for [query] (2 to 80 characters), found by the Pi. */
-    suspend fun searchStations(query: String): List<FoundStation> =
+    override suspend fun searchStations(query: String): List<FoundStation> =
         client.get("$serverUrl/api/playback/catalogs/tunein/search") { parameter("q", query) }.body<StationSearch>().choosable
 
     /**
      * Sends [command] for [output] with the revisions it was shown with, so the Pi refuses it (409) if something
      * changed meanwhile. The key lets the Pi recognise a repeated request.
      */
-    suspend fun send(output: RadioOutput, command: RadioCommand, key: String): Operation {
+    override suspend fun send(output: RadioOutput, command: RadioCommand, key: String): Operation {
         val body = buildJsonObject {
             put("action", command.action)
             put("expected_config_revision", output.snapshot.configRevision)
@@ -119,7 +119,7 @@ class RoomsApi(server: Server) {
      * Adds a favorite to or removes one from [output]'s agent, with the revisions of the favorites list as shown;
      * the Pi refuses it (409) if the list changed meanwhile. Follow it with [operation].
      */
-    suspend fun editFavorites(output: RadioOutput, edit: FavoriteEdit, key: String): Operation {
+    override suspend fun editFavorites(output: RadioOutput, edit: FavoriteEdit, key: String): Operation {
         val favorites = output.snapshot.favorites
         val body = buildJsonObject {
             put("action", edit.action)
@@ -144,7 +144,7 @@ class RoomsApi(server: Server) {
         }.body<OperationAnswer>().operation ?: error("No operation in the answer")
     }
 
-    suspend fun operation(agentId: String, id: String): Operation =
+    override suspend fun operation(agentId: String, id: String): Operation =
         client.get("$serverUrl/api/playback/agents/${agentId.encodeURLPathPart()}/operations/${id.encodeURLPathPart()}")
             .body<OperationAnswer>().operation ?: Operation(id, "outcome_unknown")
 
@@ -154,5 +154,5 @@ class RoomsApi(server: Server) {
     /** Whether the Pi is installing an update right now. */
     suspend fun updateOperation(): UpdateOperation = client.get("$serverUrl/api/status/update-operation").body()
 
-    fun close() = client.close()
+    override fun close() = client.close()
 }

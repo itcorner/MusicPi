@@ -47,7 +47,7 @@ data class RadioUiState(
 }
 
 /** Keeps the radio players up to date while the screen is visible and sends what the user chooses. */
-class RadioViewModel(private val api: RoomsApi) : ViewModel() {
+class RadioViewModel(private val api: PiApi) : ViewModel() {
     private val _state = MutableStateFlow(RadioUiState())
     val state: StateFlow<RadioUiState> = _state.asStateFlow()
 

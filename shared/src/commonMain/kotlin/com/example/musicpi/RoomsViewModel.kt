@@ -31,7 +31,7 @@ import kotlin.time.TimeSource
  * phone's network changes (see [networkChanges]), so a connection that broke with it is noticed at once.
  */
 class RoomsViewModel(
-    private val api: RoomsApi,
+    private val api: PiApi,
     private val networkChanges: Flow<Unit> = emptyFlow(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(RoomsUiState())
