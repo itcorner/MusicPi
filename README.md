@@ -51,6 +51,8 @@ Android does not update an app installed this way by itself.
   agent.
 - Android 8.0 (API 26) or later, or iOS 18.2 or later.
 
+Version 1.0.0 was tested on iPhones and on an Android phone.
+
 ## Building
 
 ### Android
@@ -74,7 +76,7 @@ four settings from environment variables or `~/.gradle/gradle.properties`: `MUSI
 ```
 
 To publish a release: raise `musicpi.versionCode` by one and set `musicpi.versionName` in
-[gradle.properties](gradle.properties), commit, and push a tag `v<versionName>`, such as `v0.9.0`. The app shows this
+[gradle.properties](gradle.properties), commit, and push a tag `v<versionName>`, such as `v1.0.0`. The app shows this
 version under Settings → About on Android and iOS.
 The [Android workflow](.github/workflows/android.yml) builds the signed APK and publishes it as a GitHub release; it
 needs the key as repository secrets (see the top of the workflow). Every update must be signed with the same key:

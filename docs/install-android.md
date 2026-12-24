@@ -28,12 +28,11 @@ this one installation; you can switch it off again afterwards in Android's setti
 
 MusicPi publishes two kinds of versions:
 
-- **Releases**, such as `0.9.0`: finished versions.
-- **Release candidates (RC)**, such as `0.9.0-rc.3`: test versions shortly before a release. They contain the
+- **Releases**, such as `1.0.0`: finished versions.
+- **Release candidates (RC)**, such as `1.1.0-rc.1`: test versions shortly before a release. They contain the
   newest changes, and may still have rough edges. GitHub marks them as *Pre-release*.
 
-**At the moment there are only release candidates.** Until the first final release is out, choose release candidates
-in the next step, or Obtainium will find no version to install.
+For everyday use, choose releases. Choose release candidates only to try new versions before their release.
 
 ## 3. Add MusicPi in Obtainium
 
@@ -81,13 +80,13 @@ You can change your choice later: open MusicPi in Obtainium, open its options (t
 and switch **Include prereleases** on or off.
 
 - **From release candidates to releases:** switch the option off. A release candidate is older than its release
-  (`0.9.0-rc.3` comes before `0.9.0`), so Obtainium offers the release as soon as it is out, and only releases after
+  (`1.1.0-rc.1` comes before `1.1.0`), so Obtainium offers the release as soon as it is out, and only releases after
   that.
 - **From releases to release candidates:** switch the option on. Obtainium then also offers each new release
   candidate.
 
 Android cannot install an older version over a newer one. If you have a release candidate that is newer than the
-latest release (for example `0.9.1-rc.1` while `0.9.0` is the latest release), switching the option off does not take
+latest release (for example `1.1.0-rc.1` while `1.0.0` is the latest release), switching the option off does not take
 you back: you stay on the release candidate until the next release is out. Only uninstalling MusicPi would, and that
 deletes its settings, so you would have to connect your Pi again.
 
@@ -110,8 +109,8 @@ The app ID is `io.github.itcorner.musicpi`.
 
 ## Something does not work?
 
-- **Obtainium finds no version:** switch on **Include prereleases** (see step 2: so far there are only release
-  candidates).
+- **Obtainium finds no version:** check the address from step 3; it is the app's page on GitHub, without anything
+  after `MusicPi`.
 - **"App not installed" on an update:** the installed app was signed with a different key, for example a version you
   built yourself. Uninstall it and install MusicPi again through Obtainium.
 - **The app does not find your Pi:** the phone has to be on the same Wi-Fi as the Pi. You can also enter the Pi's
