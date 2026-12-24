@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -366,17 +367,10 @@ private fun ConnectedRooms(
         }
     }
 
-    // The reconnect dialog: at once when the Pi does not answer, after a moment while it is only being checked, so
-    // that coming back to the app does not flash it when the Pi answers right away.
-    var checkingLong by remember { mutableStateOf(false) }
-    LaunchedEffect(state.connection) {
-        checkingLong = false
-        if (state.connection == Connection.Checking) {
-            delay(SHOW_CHECKING_AFTER_MS)
-            checkingLong = true
-        }
-    }
-    val showReconnect = reinstalled == null && (unreachable || (state.connection == Connection.Checking && checkingLong))
+    // The reconnect dialog, after a moment, so a Pi that answers at the second attempt does not flash it.
+    val connectionLost by remember(viewModel) { reconnectDialogShown(viewModel.state.map { it.connection }) }
+        .collectAsStateWithLifecycle(initialValue = false)
+    val showReconnect = reinstalled == null && connectionLost && state.connection != Connection.Connected
 
     // Rooms and Radio share the tabs at the bottom.
     val bottomBar = @Composable { MainTabs(tab, onSelect = onTabChange) }
@@ -544,6 +538,3 @@ private const val PROBE_TIMEOUT_MS = 4_000L
 
 /** How long the announcements are listened to after connecting, to learn the Pi's other addresses. */
 private const val LEARN_ADDRESSES_MS = 30_000L
-
-/** How long checking may take before the reconnect dialog shows. */
-private const val SHOW_CHECKING_AFTER_MS = 1_000L

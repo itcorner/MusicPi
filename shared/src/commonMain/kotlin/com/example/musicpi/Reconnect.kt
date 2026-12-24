@@ -42,9 +42,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import musicpi.shared.generated.resources.Res
 import musicpi.shared.generated.resources.reconnect_connecting
 import musicpi.shared.generated.resources.reconnect_hint
@@ -140,6 +146,44 @@ internal fun ReconnectDialog(
         }
     }
 }
+
+/**
+ * Whether the reconnect dialog shows, following [connection]. Not at once: right after the app starts or comes back,
+ * or after a network change, a first attempt often fails and the next one answers a moment later, which flashed the
+ * dialog. It shows once the Pi has not been connected for [UNREACHABLE_SETTLE] and has not answered, or for
+ * [CHECKING_SETTLE] while it is still being checked; then it stays until the Pi answers, so it does not flicker.
+ */
+internal fun reconnectDialogShown(
+    connection: Flow<Connection>,
+    time: TimeSource = TimeSource.Monotonic,
+): Flow<Boolean> = channelFlow {
+    var notConnectedSince: TimeMark? = null
+    var shown = false
+    connection.distinctUntilChanged().collectLatest { now ->
+        if (now == Connection.Connected) {
+            notConnectedSince = null
+            shown = false
+            send(false)
+            return@collectLatest
+        }
+        val since = notConnectedSince ?: time.markNow().also { notConnectedSince = it }
+        if (!shown) {
+            send(false)
+            delay(settleTime(now) - since.elapsedNow())
+            shown = true
+        }
+        send(true)
+    }
+}.distinctUntilChanged()
+
+private fun settleTime(connection: Connection): Duration =
+    if (connection == Connection.Unreachable) UNREACHABLE_SETTLE else CHECKING_SETTLE
+
+/** How long the Pi may not answer before the reconnect dialog shows. */
+internal val UNREACHABLE_SETTLE = 500.milliseconds
+
+/** How long checking may take before the reconnect dialog shows. */
+internal val CHECKING_SETTLE = 1_000.milliseconds
 
 /** The app icon with rings spreading out from it, as if it were calling. */
 @Composable
